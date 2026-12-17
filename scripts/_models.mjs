@@ -1,4 +1,4 @@
-// 模型菜单开合 + 打印所有项（含分组行），供选型与排障
+// Открытие меню моделей и вывод всех пунктов (включая строки групп) для выбора модели и диагностики
 const l = await (await fetch('http://127.0.0.1:9222/json')).json()
 const pages = l.filter((x) => x.type === 'page' && /^https?:\/\/127\.0\.0\.1/.test(String(x.url)))
 const p = pages[pages.length - 1]

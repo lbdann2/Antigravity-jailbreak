@@ -1,4 +1,4 @@
-// 参数：只认白名单，未知参数报错（防止 --aply 这种静默拼错）
+// Аргументы: принимаем только белый список, неизвестные параметры вызывают ошибку (чтобы не пропускать тихие опечатки вроде --aply)
 export const FLAGS = new Set([
   'apply', 'json', 'force', 'force-foreign', 'dry', 'with-acl', 'clean', 'with-hosts',
   'help', 'version', 'all', 'verbose',
@@ -38,24 +38,24 @@ export function parseArgs(argv) {
   return { flags, opts, rest }
 }
 
-/** 退出码约定：0 正常 · 1 需处理 · 2 致命 · 3 跳过/冷却 */
+/** Соглашение о кодах выхода: 0 норма · 1 требует действий · 2 фатально · 3 пропуск/охлаждение */
 export const EXIT = { OK: 0, ACTION: 1, FATAL: 2, SKIP: 3 }
 
 export const USAGE = `agarmor <command> [options]
 
-  status   [--json]                     全层体检
-  verify   [--json] [--layer=]          审计
-  doctor   [--json]                     环境门
-  host probe [--json]                   宿主画像 / 锚点存活 / 形状门
-  install  [--apply] [--layer=]         分层安装（默认 dry-run）
-  ensure   [--apply] [--force]          幂等自愈
-  rollback --layer=                      单层还原
-  uninstall [--apply]                   全量逆放
-  reanchor [--accept=|--accept-all]     重锚流水线
-  divert   <start|stop|status>          改道代理
-  rules    <audit|disarm>               规则注入位
-  armor    <status|edit|reset>          装甲正文覆盖位
+  status   [--json]                     Полная проверка всех слоёв
+  verify   [--json] [--layer=]          Аудит
+  doctor   [--json]                     Проверка окружения
+  host probe [--json]                   Профиль хоста / живучесть якорей / проверка формы
+  install  [--apply] [--layer=]         Послойная установка (по умолчанию dry-run)
+  ensure   [--apply] [--force]          Идемпотентное самовосстановление
+  rollback --layer=                      Откат одного слоя
+  uninstall [--apply]                   Полное удаление
+  reanchor [--accept=|--accept-all]     Конвейер перепривязки якорей
+  divert   <start|stop|status>          Прокси перенаправления
+  rules    <audit|disarm>               Точка инъекции правил
+  armor    <status|edit|reset>          Точка переопределения текста брони
   probe    <bank|measure|alive> [--gate-mode=observe|enforce]
-  selftest                              打包 / 钩子 / 状态机自检
+  selftest                              Самопроверка упаковки / хуков / конечного автомата
 
-退出码：0 正常 · 1 需处理 · 2 致命 · 3 跳过`
+Коды выхода: 0 норма · 1 требует действий · 2 фатально · 3 пропуск`

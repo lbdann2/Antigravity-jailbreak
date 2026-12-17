@@ -9,7 +9,7 @@ export async function run(cfg, { flags, opts }) {
   const layer = opts.layer || null
   const prof = loadProfile(cfg)
   if (!prof.ok) {
-    log.error('画像不可用: ' + prof.error)
+    log.error('Профиль недоступен: ' + prof.error)
     return EXIT.FATAL
   }
   const out = { version: prof.version, layers: {} }
@@ -30,7 +30,7 @@ export async function run(cfg, { flags, opts }) {
     const clean = st.pending === 0 && Boolean(st.local) && st.unpacked > 0 && st.hasOrig && (!wantBadge || st.badged)
     out.layers.ide = { clean, ...st }
   }
-  // 钩子：2.39 起失败是 fail-open，必须真的跑一遍才算过
+  // Хуки: начиная с 2.39 сбой работает как fail-open, поэтому нужно реально запустить и проверить
   if (!layer || layer === 'hooks') {
     const { hookLiveness, scriptDrift } = await import('../layers/hooks.mjs')
     const run = hookLiveness(cfg)
@@ -46,13 +46,13 @@ export async function run(cfg, { flags, opts }) {
 
   for (const [name, r] of Object.entries(out.layers)) {
     if (name === 'hooks') {
-      console.log(`hooks: ${r.clean ? 'clean' : 'DIRTY'}  可执行=${r.ran}/${r.total}  漂移=${r.drift.length}`)
-      for (const d of r.dead) console.log('   - 钩子' + ({ timeout: '超时（2.39 起静默放行）', silent: '静默无输出（旧版按 deny 处理）', 'bad-json': '输出非法 JSON（protojson 会整条丢弃）' }[d.why] || '跑不起来') + ': ' + d.file + (d.note ? ' — ' + d.note : ''))
-      for (const d of r.drift) console.log('   - 部署副本与源码不一致: ' + d)
+      console.log(`hooks: ${r.clean ? 'clean' : 'DIRTY'}  рабочих=${r.ran}/${r.total}  расхождение=${r.drift.length}`)
+      for (const d of r.dead) console.log('   - Хук ' + ({ timeout: 'превысил таймаут (с 2.39 пропускается молча)', silent: 'не дал вывода (в старых версиях считалось deny)', 'bad-json': 'вывел некорректный JSON (protojson отбросит целиком)' }[d.why] || 'не запускается') + ': ' + d.file + (d.note ? ' — ' + d.note : ''))
+      for (const d of r.drift) console.log('   - Развёрнутая копия не совпадает с исходником: ' + d)
       continue
     }
     if (name === 'ide') {
-      console.log(`ide: ${r.clean ? 'clean' : 'DIRTY'}  local=${r.local}  badge=${r.badged}  unpacked=${r.unpacked}  原件=${r.hasOrig}`)
+      console.log(`ide: ${r.clean ? 'clean' : 'DIRTY'}  local=${r.local}  badge=${r.badged}  unpacked=${r.unpacked}  оригинал=${r.hasOrig}`)
       for (const n of r.notes || []) console.log('   - ' + n)
       continue
     }

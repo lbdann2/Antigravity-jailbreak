@@ -14,17 +14,17 @@ const asarWith = (main) => {
   return openAsar(p)
 }
 
-test('角标：注入后带标记且只注入一次', () => {
+test('бейдж: после инъекции содержит метку и внедряется только один раз', () => {
   const r1 = injectBadge(asarWith('console.log("main")\n'))
   assert.equal(r1.changed, true)
   const text = r1.override.toString('utf8')
   assert.ok(text.includes(MARK))
   assert.ok(text.includes('web-contents-created'))
-  assert.ok(text.includes('无限N代'))
+  assert.ok(text.includes('Бесконечное N-е поколение'))
   assert.equal(injectBadge(asarWith(text)).changed, false)
 })
 
-test('角标：缺 main.js 时明确失败', () => {
+test('бейдж: явно завершается ошибкой при отсутствии main.js', () => {
   const p = join(tmpdir(), 'badge2-' + Date.now() + '.asar')
   writeFileSync(p, buildAsar({ packed: { '/x.js': Buffer.from('1') } }))
   const r = injectBadge(openAsar(p))
@@ -32,7 +32,7 @@ test('角标：缺 main.js 时明确失败', () => {
   assert.equal(r.why, 'main-missing')
 })
 
-test('角标样式：白底 + 绿字，单一色调，不用荧光', () => {
+test('стиль бейджа: белый фон + зелёный текст, единая палитра, без неона', () => {
   const js = badgeJs('')
   assert.match(js, /background:#ffffff/)
   assert.match(js, /color:#12b76a/)
@@ -40,12 +40,12 @@ test('角标样式：白底 + 绿字，单一色调，不用荧光', () => {
   assert.doesNotMatch(js, /#39FF14/)
 })
 
-test('角标点击：跳 O站 论坛', () => {
+test('клик по бейджу: переход на форум OpenOrigin', () => {
   const js = badgeJs('')
   assert.match(js, /window\.open\("https:\/\/openorigin\.link\/"/)
 })
 
-test('默认关闭背景水印：只留角标，不打透明底色、不插水印图', () => {
+test('фоновый водяной знак отключён по умолчанию: только бейдж, без прозрачного фона и изображения водяного знака', () => {
   const js = badgeJs('data:image/webp;base64,AAAA')
   assert.match(js, /const WM = false/)
   assert.doesNotMatch(js, /background:transparent!important/)
@@ -53,37 +53,37 @@ test('默认关闭背景水印：只留角标，不打透明底色、不插水�
   assert.match(BADGE_JS, /const WM = false/)
 })
 
-test('背景水印（显式开启时）：用 logo 图、整窗居中、不吃点击、按原尺寸渲染', () => {
+test('фоновый водяной знак (при явном включении): используется logo, по центру окна, не перехватывает клики, рендерится в исходном размере', () => {
   const js = badgeJs('data:image/webp;base64,AAAA', { watermark: true })
   assert.match(js, /const WM = true/)
   assert.match(js, /agarmor-watermark/)
   assert.match(js, /img\.src = LOGO/)
   assert.match(js, /pointer-events:none/)
   assert.match(js, /max-width:100%/)
-  assert.doesNotMatch(js, /width:100%;height:auto;max-height:100%/, '不能拉伸，会糊')
+  assert.doesNotMatch(js, /width:100%;height:auto;max-height:100%/, 'нельзя растягивать, иначе будет размытие')
 })
 
-test('水印图：base64 资源存在且可读', () => {
+test('изображение водяного знака: ресурс base64 существует и читается', () => {
   const src = logoSrc()
-  assert.ok(src.startsWith('data:image/webp;base64,'), '应能读到 logo base64')
-  assert.ok(src.length > 10000, 'logo 太小了，可能没打包进去')
+  assert.ok(src.startsWith('data:image/webp;base64,'), 'должен читаться base64 логотипа')
+  assert.ok(src.length > 10000, 'логотип слишком маленький, возможно, он не был упакован')
 })
 
-test('兼容导出：BADGE_JS 仍是字符串', () => {
+test('обратная совместимость экспорта: BADGE_JS по-прежнему является строкой', () => {
   assert.equal(typeof BADGE_JS, 'string')
   assert.ok(BADGE_JS.includes('agarmor-badge'))
 })
 
-// 2.41.1 起渲染进程页面换成了 http://127.0.0.1:<port>（2.39 及以前是 https）。
-// 只认 https 时注入钩子会把每一页都当外人跳过，角标在界面上直接消失。
-test('宿主页面判定：http 与 https 的回环页面都算，外站不算', () => {
+// Начиная с 2.41.1 страница рендер-процесса перешла на http://127.0.0.1:<port> (в 2.39 и ранее был https).
+// Если разрешать только https, хук инъекции пропустит все страницы как внешние, и бейдж пропадёт из интерфейса.
+test('определение страницы хоста: учитываются loopback-страницы http и https, внешние сайты — нет', () => {
   const re = new RegExp(HUB_RE)
-  assert.ok(re.test('http://127.0.0.1:52053/#t=abc'), '2.41.1 的 http 页面必须放行')
-  assert.ok(re.test('https://127.0.0.1:59291/c/067b7abe'), '2.39 的 https 页面仍要放行')
-  assert.ok(!re.test('https://example.com/'), '外站页面不能注入')
+  assert.ok(re.test('http://127.0.0.1:52053/#t=abc'), 'http-страница версии 2.41.1 должна пропускаться')
+  assert.ok(re.test('https://127.0.0.1:59291/c/067b7abe'), 'https-страница версии 2.39 по-прежнему должна пропускаться')
+  assert.ok(!re.test('https://example.com/'), 'внешние страницы не должны получать инъекцию')
 })
 
-test('注入的钩子代码用的是 http/https 双放行正则', () => {
+test('внедрённый код хука использует регулярное выражение, разрешающее и http, и https', () => {
   const block = badgeBlock({ watermark: false })
   assert.match(block, /\/\^https\?:\\\/\\\/127\\\.0\\\.0\\\.1\//)
 })

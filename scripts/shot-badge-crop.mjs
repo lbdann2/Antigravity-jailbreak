@@ -1,4 +1,4 @@
-// 截角标周围一块（含对话框上沿），给人工眼看
+// Сделать скриншот области вокруг углового значка (включая верхний край диалогового окна) для визуальной проверки
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'

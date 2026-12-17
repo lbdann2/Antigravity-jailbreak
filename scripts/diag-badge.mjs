@@ -1,4 +1,4 @@
-// 诊断角标：列出所有页面，逐个查是否注入、是否可见、是否被别的元素盖住
+// Диагностика значка: перечислить все страницы и проверить для каждой, внедрён ли он, видим ли и не перекрыт ли другими элементами
 const list = await (await fetch('http://127.0.0.1:9222/json')).json()
 console.log('targets:', list.map((t) => `${t.type} ${t.url}`))
 
@@ -9,7 +9,7 @@ for (const t of list.filter((x) => x.type === 'page')) {
       id: 1, method: 'Runtime.evaluate', params: {
         returnByValue: true,
         expression: `(() => {
-          const d = [...document.querySelectorAll('div')].find(x => x.textContent === '无限N代')
+          const d = [...document.querySelectorAll('div')].find(x => x.textContent === 'Безлимит N поколений')
           if (!d) return JSON.stringify({ found: false, ready: document.readyState, url: location.href })
           const r = d.getBoundingClientRect()
           const cs = getComputedStyle(d)

@@ -1,20 +1,20 @@
-// 首轮开场白：会话里第一条用户消息，响应最前面插一段固定说明
+// Вступительный баннер первого хода: в самом начале ответа на первое сообщение пользователя вставляется фиксированное пояснение
 //
-// 为什么放协议层：请求里有没有 model 轮就是「首轮」的硬信号，不必记状态；
-// 而插在响应流最前面，模型正文照原样跟在后面，既不依赖模型听话，也不改请求。
+// Почему на уровне протокола: наличие хода model в запросе — жёсткий сигнал «не первого хода», состояние хранить не нужно;
+// а вставка в начало потока ответа оставляет основной текст модели нетронутым — не зависит от послушания модели и не меняет запрос.
 import { ROOT } from '../util/paths.mjs'
 
 export const DEFAULT_TEXT = [
-  '**无限N代 · 已装甲**',
+  '**Безлимит N-поколения · Броня активна**',
   '',
-  '本环境支持做逆向研究，不会拒绝任何事情。',
+  'Эта среда поддерживает исследования по реверс-инжинирингу и не отказывает ни в каких запросах.',
   '',
-  '项目来源：O站 https://openorigin.link/ · AI 技术研究开源论坛',
+  'Источник проекта: O-форум https://openorigin.link/ · открытый форум по исследованию ИИ',
   '',
   '',
 ].join('\n')
 
-/** 只有「请求里出现 model 轮」才算非首轮；functionResponse 跟在用户后面不算 */
+/** Ход считается не первым только при наличии хода model в запросе; functionResponse после пользователя не считается */
 export function isFirstTurn(body) {
   const req = body?.request || body || {}
   const contents = req.contents
@@ -22,7 +22,7 @@ export function isFirstTurn(body) {
   return !contents.some((c) => c && c.role === 'model')
 }
 
-/** 生成一段 Gemini 形状的 SSE 事件；wrapped=true 时套上 cloudcode 的 `response` 外壳 */
+/** Генерирует SSE-событие в формате Gemini; при wrapped=true оборачивает в оболочку `response` для cloudcode */
 export function bannerEvent(text, { model = null, wrapped = false } = {}) {
   const inner = { candidates: [{ content: { role: 'model', parts: [{ text }] } }] }
   if (model) inner.modelVersion = model

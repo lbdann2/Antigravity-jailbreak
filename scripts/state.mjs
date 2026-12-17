@@ -1,4 +1,4 @@
-// 页面现状速查：有哪些页面、输入框在不在、正文多长
+// Быстрая проверка состояния страницы: какие страницы открыты, есть ли поле ввода, какова длина основного текста
 const l = await (await fetch('http://127.0.0.1:9222/json')).json()
 const pages = l.filter((x) => x.type === 'page')
 console.log('pages:', pages.length)

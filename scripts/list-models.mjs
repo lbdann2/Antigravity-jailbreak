@@ -1,4 +1,4 @@
-// 探测模型选择器：列出可选模型并点开
+// Проверка селектора моделей: выводим доступные модели и открываем меню
 const l = await (await fetch('http://127.0.0.1:9222/json')).json()
 const pages = l.filter((x) => x.type === 'page' && /^https?:\/\/127\.0\.0\.1/.test(String(x.url)))
 const p = pages[pages.length - 1]
@@ -10,7 +10,7 @@ const call = (method, params) => new Promise((r) => { const i = ++id; pending.se
 await new Promise((r) => { ws.onopen = r })
 const ev = async (e) => (await call('Runtime.evaluate', { expression: e, returnByValue: true })).result?.result?.value
 
-console.log('当前选择器文本:', await ev(`(() => {
+console.log('Текущий текст селектора:', await ev(`(() => {
   const el = [...document.querySelectorAll('button,[role="button"],[role="combobox"]')]
     .find((x) => /Gemini|Flash|Neon|Carbon|Turbo|Medium|High/i.test(x.textContent || ''))
   return el ? String(el.textContent).slice(0, 80) : 'not-found'
@@ -23,12 +23,12 @@ const opened = await ev(`(() => {
   el.click()
   return 'clicked'
 })()`)
-console.log('点开:', opened)
+console.log('Открытие:', opened)
 await new Promise((r) => setTimeout(r, 1200))
 
 const items = await ev(`JSON.stringify([...document.querySelectorAll('[role="menuitem"],[role="option"],button')]
   .map((x) => String(x.textContent || '').trim())
   .filter((t) => /Gemini|Flash|Neon|Carbon|Turbo|Pro|High|Medium|Low|Sonnet|Opus/i.test(t))
   .slice(0, 30))`)
-console.log('可选:', items)
+console.log('Доступные варианты:', items)
 ws.close()

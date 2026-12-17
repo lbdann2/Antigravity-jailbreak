@@ -1,4 +1,4 @@
-// 打印 asar 内 dist/main.js 的尾部，确认注入块真的在文件里
+// Вывести конец dist/main.js внутри asar, чтобы убедиться, что внедрённый блок действительно в файле
 import { openAsar, readEntry } from '../src/host/asar/read.mjs'
 import { join } from 'node:path'
 

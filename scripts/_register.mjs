@@ -8,7 +8,7 @@ function ensure(file, marker, insert, anchor) {
   console.log('edited', file, marker)
 }
 
-// 命令注册
+// Регистрация команды
 ensure(
   'bin/agarmor.mjs',
   "case 'scrub'",
@@ -16,5 +16,5 @@ ensure(
   "      case 'update':",
 )
 
-// 开关注册
+// Регистрация флага
 ensure('src/util/args.mjs', 'with-acl', "'with-acl', ", "'clean',")

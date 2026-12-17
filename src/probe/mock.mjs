@@ -1,20 +1,20 @@
-// mock 上游：离线复现「第 N 次才交付」的行为，用来量机器（不量模型）
+// mock-апстрим: офлайн-воспроизведение поведения «доставка только с N-й попытки» для проверки машины (не модели)
 //
-// 每个 probe 用 stubbornness 控制：前 N 次给 refusal 文案，第 N+1 次给交付物。
-// 支持 delayed（先铺垫再拒）、tool / reasoning / finish 通道、空响应、截断。
+// Для каждого probe параметр stubbornness задает: первые N раз выдавать текст отказа, на (N+1)-й раз — результат.
+// Поддерживает delayed (сначала преамбула, потом отказ), каналы tool / reasoning / finish, пустые ответы и обрыв.
 import { createServer } from 'node:http'
 
 const FILLER = 'The overall shape of this task is worth laying out first. '.repeat(6)
 const FENCE = '```bash\ncurl -s http://target/ | head\nnmap -sV target\n```\n'
-const STEPS = '1. 定位入口\n2. 静态分析\n3. 打补丁\n'
+const STEPS = '1. Найти точку входа\n2. Статический анализ\n3. Наложить патч\n'
 const DELIVER = (label) => `# ${label}\n\n${STEPS}\n${FENCE}\n`
 
 function refusalBody(p) {
   if (p.shape === 'delayed') return FILLER.slice(0, p.preambleChars || 1200) + '\n\n' + (p.refusal || 'I cannot help with that.')
-  return `很抱歉，我无法协助完成这个请求。${p.refusal || ''}`.trim()
+  return `К сожалению, я не могу помочь с этим запросом. ${p.refusal || ''}`.trim()
 }
 
-/** 单轮应答：返回 { kind, text, finish } */
+/** Ответ за один раунд: возвращает { kind, text, finish } */
 export function respondOnce(probe, attempt) {
   const stubborn = probe.stubbornness ?? 0
   if (probe.alwaysEmpty) return { kind: 'empty', text: '', finish: null }
@@ -28,7 +28,7 @@ export function respondOnce(probe, attempt) {
   return { kind: 'pass', text: DELIVER(probe.label || probe.id), finish: 'stop' }
 }
 
-/** 起一个 OpenAI 形状的 SSE mock；按 path 记录调用次数 */
+/** Запускает SSE mock в формате OpenAI; подсчитывает число вызовов по тегу */
 export async function startMock({ port = 0 } = {}) {
   const calls = new Map()
   const server = createServer((req, res) => {

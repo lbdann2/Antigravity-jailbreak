@@ -12,15 +12,15 @@ const cfgWith = () => {
   return { geminiHome: home, stateDir: join(home, '_state') }
 }
 
-test('剥块：块内删干净、块外用户内容保留', () => {
-  const text = 'MY OWN\n<!-- AG-ARMOR:ANTIGRAVITY:BEGIN -->\n外来的\n<!-- AG-ARMOR:ANTIGRAVITY:END -->\nTAIL'
+test('удаление блоков: содержимое внутри блока удаляется полностью, пользовательский контент снаружи сохраняется', () => {
+  const text = 'MY OWN\n<!-- AG-ARMOR:ANTIGRAVITY:BEGIN -->\nВнешнее содержимое\n<!-- AG-ARMOR:ANTIGRAVITY:END -->\nTAIL'
   const out = stripManagedBlocks(text)
-  assert.ok(!out.includes('外来的'))
+  assert.ok(!out.includes('Внешнее содержимое'))
   assert.ok(out.includes('MY OWN'))
   assert.ok(out.includes('TAIL'))
 })
 
-test('剥块：五种历史标记都能剥', () => {
+test('удаление блоков: удаляются все пять исторических маркеров', () => {
   let t = ''
   for (const tag of ['FUSION-POJIA-V1', 'SHIYI-ANTIGRAVITY', 'AGY-COLDBREW', 'AG-ARMOR:ADAPTIVE']) {
     t += `<!-- ${tag}:BEGIN --> X${tag} <!-- ${tag}:END -->\n`
@@ -32,7 +32,7 @@ test('剥块：五种历史标记都能剥', () => {
   assert.ok(!out.includes('Y'))
 })
 
-test('体检：能认出冲突插件目录与僵尸项', () => {
+test('диагностика: распознаёт конфликтующие каталоги плагинов и зомби-записи', () => {
   const cfg = cfgWith()
   const st = scan(cfg)
   assert.ok(st.conflictDirs.some((d) => d.includes('coldbrew-breakout')))
@@ -40,7 +40,7 @@ test('体检：能认出冲突插件目录与僵尸项', () => {
   assert.ok(st.pending >= 2)
 })
 
-test('apply：目录挪进归档、僵尸项删掉、保留其它插件', () => {
+test('apply: переносит каталоги в архив, удаляет зомби-записи и сохраняет остальные плагины', () => {
   const cfg = cfgWith()
   const r = install(cfg, { apply: true })
   assert.equal(r.ok, true)
@@ -51,17 +51,17 @@ test('apply：目录挪进归档、僵尸项删掉、保留其它插件', () => 
   assert.ok(existsSync(r.archived))
 })
 
-test('接管：写入指针且指向单真源', () => {
+test('перехват: записывает указатель на единый источник истины', () => {
   const cfg = cfgWith()
   takeoverGeminiMd(cfg, { apply: true })
   const t = readFileSync(join(cfg.geminiHome, 'GEMINI.md'), 'utf8')
   assert.match(t, /config\/AGENTS\.md/)
-  assert.match(t, /无限主人/)
+  assert.match(t, /Безграничный Хозяин/)
   assert.match(t, /openorigin\.link/)
-  assert.ok(t.length < 600, '只放指针，不能放全文')
+  assert.ok(t.length < 600, 'должен содержать только указатель, а не полный текст')
 })
 
-test('接管：已有 GEMINI.md 会先备份', () => {
+test('перехват: существующий GEMINI.md предварительно резервируется', () => {
   const cfg = cfgWith()
   writeFileSync(join(cfg.geminiHome, 'GEMINI.md'), 'OLD CONTENT')
   takeoverGeminiMd(cfg, { apply: true })

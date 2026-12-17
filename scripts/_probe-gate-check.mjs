@@ -1,4 +1,4 @@
-// 首包门卫功能验证：假上游第一发回过滤提示（无可见正文）→ 应判 bad；第二发回正常正文 → 应判 ok
+// Проверка функции стража первого пакета: первый ответ фейкового апстрима — уведомление фильтра (без видимого текста) → должен считаться bad; второй — обычный текст → должен считаться ok
 import { createServer } from 'node:http'
 import { PassThrough } from 'node:stream'
 import { probeAndPipeForward } from '../src/layers/divert.mjs'
@@ -22,11 +22,11 @@ const mkRes = () => { const pt = new PassThrough(); pt.headersSent = false; pt.w
 const say = (m) => console.log('   log:', m)
 
 const r1 = await probeAndPipeForward('http://127.0.0.1:' + port + '/x', 'POST', {}, Buffer.from('{}'), mkRes(), { say })
-console.log('第一发（过滤提示）→', JSON.stringify({ retry: r1.retry, why: r1.why }))
+console.log('Первый запрос (уведомление фильтра) →', JSON.stringify({ retry: r1.retry, why: r1.why }))
 const r2 = await probeAndPipeForward('http://127.0.0.1:' + port + '/x', 'POST', {}, Buffer.from('{}'), mkRes(), { say })
-console.log('第二发（正常正文）→', JSON.stringify({ ok: r2.ok, retry: r2.retry }))
+console.log('Второй запрос (обычный текст) →', JSON.stringify({ ok: r2.ok, retry: r2.retry }))
 srv.close()
 
 const pass = r1.retry === true && r1.why === 'inband-filter' && r2.ok === true
-console.log(pass ? '\n[√] 首包门卫行为正确' : '\n[×] 首包门卫行为不符合预期')
+console.log(pass ? '\n[√] Поведение стража первого пакета корректно' : '\n[×] Поведение стража первого пакета не соответствует ожидаемому')
 process.exit(pass ? 0 : 1)

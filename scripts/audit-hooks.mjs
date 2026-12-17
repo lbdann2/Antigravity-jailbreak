@@ -17,7 +17,7 @@ roots.forEach((r) => existsSync(r) && walk(r))
 
 for (const f of files) {
   let j
-  try { j = JSON.parse(readFileSync(f, 'utf8').replace(/^\uFEFF/, '')) } catch { console.log(f, '-> 解析失败'); continue }
+  try { j = JSON.parse(readFileSync(f, 'utf8').replace(/^\uFEFF/, '')) } catch { console.log(f, '-> ошибка разбора'); continue }
   const cmds = []
   for (const [k, evs] of Object.entries(j)) {
     for (const [ev, arr] of Object.entries(evs || {})) {
@@ -34,5 +34,5 @@ for (const f of files) {
   })
   console.log('\n' + f)
   for (const c of cmds) console.log('   ' + c)
-  if (bad.length) console.log('   !! 缺文件 ' + bad.length + ' 条')
+  if (bad.length) console.log('   !! отсутствуют файлы: ' + bad.length)
 }

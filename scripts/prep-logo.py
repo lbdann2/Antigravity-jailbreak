@@ -1,9 +1,9 @@
-"""重新出图：按原始分辨率（不缩放）做透明 + 裁边，用**无损 WebP** 存，
-避免放大与有损压缩造成的糊。"""
+"""Переэкспорт изображения: делаем фон прозрачным и обрезаем поля в исходном разрешении (без масштабирования), сохраняем в **WebP без потерь**,
+чтобы избежать размытия от увеличения и сжатия с потерями."""
 import os
 from PIL import Image
 
-BASE = r"C:\Users\Administrator\Desktop\无限N代-反重力\无限N代-反重力\assets"
+BASE = r"C:\Users\Administrator\Desktop\Бесконечное-поколение-N-Антигравитация\Бесконечное-поколение-N-Антигравитация\assets"
 src = os.path.join(BASE, "logo-neon.png")
 out = os.path.join(BASE, "logo-neon-wm.webp")
 
@@ -22,6 +22,6 @@ bbox = img.getbbox()
 if bbox:
     img = img.crop(bbox)
 
-# 不缩放：保持天然分辨率，屏幕上是 1:1 ~ 1.03x，不会糊
+# Без масштабирования: сохраняем исходное разрешение, на экране отображается 1:1 ~ 1.03x, без размытия
 img.save(out, "WEBP", lossless=True, quality=100, method=6)
 print("size", img.size, "bytes", os.path.getsize(out))

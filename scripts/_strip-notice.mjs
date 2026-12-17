@@ -1,15 +1,15 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const root = 'C:/Users/Administrator/Desktop/无限N代-反重力/无限N代-反重力'
+const root = 'C:/Users/Administrator/Desktop/Бесконечное-N-поколение-Антигравитация/Бесконечное-N-поколение-Антигравитация'
 const edits = [
-  ['docs/01-架构-v0.2.md', '参考三仓均为 MIT，抄代码要带 NOTICE。', '参考三仓均为 MIT；本仓不再单列归属文件。'],
-  ['docs/01-架构-v0.2.md', '`.gitignore`（state/）、`NOTICE`（三仓 MIT 归属）', '`.gitignore`（state/）'],
-  ['docs/01-架构-v0.3.md', '`.gitignore`、`NOTICE`（三仓 MIT）', '`.gitignore`'],
-  ['docs/08-署名与角标.md', 'README 首尾、NOTICE 首段', 'README 首尾'],
-  ['docs/08-署名与角标.md', 'README / NOTICE 补来源', 'README 补来源'],
-  ['docs/14-分发包装配.md', '使用说明.txt  LICENSE  NOTICE', '使用说明.txt  LICENSE'],
-  ['docs/14-分发包装配.md', 'NOTICE', 'LICENSE'],
+  ['docs/01-архитектура-v0.2.md', 'Все три референсных репозитория под лицензией MIT; при заимствовании кода требуется NOTICE.', 'Все три референсных репозитория под лицензией MIT; в этом репозитории отдельный файл атрибуции не ведётся.'],
+  ['docs/01-архитектура-v0.2.md', '`.gitignore` (state/), `NOTICE` (атрибуция MIT трёх репозиториев)', '`.gitignore` (state/)'],
+  ['docs/01-архитектура-v0.3.md', '`.gitignore`, `NOTICE` (MIT трёх репозиториев)', '`.gitignore`'],
+  ['docs/08-атрибуция-и-значок.md', 'Начало и конец README, первый абзац NOTICE', 'Начало и конец README'],
+  ['docs/08-атрибуция-и-значок.md', 'Добавить источник в README / NOTICE', 'Добавить источник в README'],
+  ['docs/14-сборка-дистрибутива.md', 'Инструкция.txt  LICENSE  NOTICE', 'Инструкция.txt  LICENSE'],
+  ['docs/14-сборка-дистрибутива.md', 'NOTICE', 'LICENSE'],
 ]
 
 for (const [rel, from, to] of edits) {

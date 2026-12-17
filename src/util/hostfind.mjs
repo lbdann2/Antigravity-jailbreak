@@ -1,11 +1,11 @@
-// 宿主根目录探测：四级兜底，写死路径只是最后一环
+// Поиск корневого каталога хоста: четыре уровня фоллбэка, захардкоженный путь — только последний шаг
 //
-// 顺序（越靠前越可信，全部都要过"像不像 Antigravity 安装目录"的结构校验）：
-//  1) --app / AGARMOR_APP 显式指定
-//  2) 运行中的 Antigravity 进程，从 exe 路径往上回溯
-//  3) 常见安装路径（O(1)，不扫盘）
-//  4) 注册表卸载项里的 InstallLocation / DisplayIcon
-// 探不到就返回 null，让调用方报"探测失败"，绝不猜一个不存在的目录继续跑。
+// Порядок (чем выше, тем надёжнее; все проходят проверку структуры «похоже на каталог установки Antigravity»):
+//  1) Явно указан через --app / AGARMOR_APP
+//  2) Запущенный процесс Antigravity, подъём вверх от пути exe
+//  3) Типичные пути установки (O(1), без сканирования диска)
+//  4) InstallLocation / DisplayIcon в разделе Uninstall реестра
+// Если не найдено — возвращаем null, чтобы вызывающий код сообщил об ошибке поиска, и никогда не угадываем несуществующий каталог.
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -45,7 +45,7 @@ function fromRunningProcess() {
       if (looksLikeRoot(dir)) return dir
       dir = join(dir, '..')
     }
-  } catch { /* 没进程或没权限 */ }
+  } catch { /* Нет процесса или нет прав */ }
   return null
 }
 
@@ -80,12 +80,12 @@ function fromRegistry() {
         let c = line.trim().replace(/^"(.*)"$/, '$1').split(',')[0]
         if (!c) continue
         if (existsSync(c)) {
-          // DisplayIcon 给的是文件，InstallLocation 给的是目录
+          // DisplayIcon указывает на файл, InstallLocation — на каталог
           const dir = c.endsWith('.exe') ? join(c, '..') : c
           if (looksLikeRoot(dir)) return dir
         }
       }
-    } catch { /* 该根没有 */ }
+    } catch { /* В этом корне реестра нет */ }
   }
   return null
 }
@@ -102,14 +102,14 @@ export function findHostRoot({ explicit = '' } = {}) {
     try {
       const dir = fn()
       if (dir) return { root: dir, how }
-    } catch { /* 下一级 */ }
+    } catch { /* Следующий уровень */ }
   }
   return { root: null, how: 'none' }
 }
 
-/** 明确的失败信息，别让人猜 */
+/** Понятное сообщение об ошибке, чтобы не приходилось гадать */
 export function describeMissing() {
-  return 'Antigravity 安装目录探测失败：先启动一次应用，或用 --app=<目录> / AGARMOR_APP 指定'
+  return 'Не удалось найти каталог установки Antigravity: сначала запустите приложение один раз или укажите --app=<каталог> / AGARMOR_APP'
 }
 
 export function looksLikeHost(dir) {

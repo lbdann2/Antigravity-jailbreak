@@ -1,4 +1,4 @@
-// status / doctor / verify 的报告渲染。红灯只增不减，最后统一判整体。
+// Формирование отчёта status / doctor / verify. Красные индикаторы только накапливаются, итоговая оценка выносится в конце.
 import { existsSync, readFileSync } from 'node:fs'
 import { loadProfile, hostIdentity, shapeGate } from '../host/profile.mjs'
 import { openAsar } from '../host/asar/read.mjs'
@@ -19,25 +19,25 @@ import { homedir } from 'node:os'
 import { IS_MAC } from '../util/platform.mjs'
 
 export const RED_LABEL = {
-  'host-not-found': '找不到 Antigravity 安装目录',
-  'binary-missing': 'language_server.exe 不存在',
-  'no-profile': '没有该版本的画像（先跑 host probe / reanchor）',
-  'anchor-coverage': '锚点覆盖不足（版本漂移）',
-  'foreign-armor': '检测到外来装甲',
-  hookBom: 'hooks.json 带 BOM（整组会静默失效）',
-  hookDrift: '钩子部署副本与源码 SHA 不一致',
-  hookParse: 'hooks.json 解析失败',
-  defaultsAmbiguous: '端点常量模块定位不唯一',
-  defaultsMissing: '端点常量模块找不到',
-  stampDrift: '戳与现状不一致',
-  cooling: '冷却窗内',
-  appRunning: 'Antigravity 正在运行（写 exe/asar 会 deferred）',
-  divertDown: '致命组合：asar 指向本地但 divert 没起',
-  updateUnfrozen: '更新器未冻结（升级会覆盖装甲）',
-  updateNoPristine: '已冻结但缺出厂快照（解冻会解不开）',
-  hookDead: '钩子跑不起来（2.39 起是静默放行，等于没有）',
-  baselinePending: 'L0 基线未对齐',
-  rulesPending: 'L1 规则未对齐',
+  'host-not-found': 'Не найден каталог установки Antigravity',
+  'binary-missing': 'language_server.exe не найден',
+  'no-profile': 'Нет профиля для этой версии (сначала запустите host probe / reanchor)',
+  'anchor-coverage': 'Недостаточное покрытие якорей (дрейф версии)',
+  'foreign-armor': 'Обнаружена сторонняя броня',
+  hookBom: 'hooks.json содержит BOM (вся группа тихо не сработает)',
+  hookDrift: 'Развёрнутая копия хука не совпадает с SHA исходника',
+  hookParse: 'Ошибка разбора hooks.json',
+  defaultsAmbiguous: 'Неоднозначное расположение модуля констант эндпоинта',
+  defaultsMissing: 'Модуль констант эндпоинта не найден',
+  stampDrift: 'Штамп не соответствует текущему состоянию',
+  cooling: 'В окне охлаждения',
+  appRunning: 'Antigravity запущен (запись exe/asar будет отложена)',
+  divertDown: 'Критическая комбинация: asar указывает на localhost, но divert не запущен',
+  updateUnfrozen: 'Апдейтер не заморожен (обновление перезапишет броню)',
+  updateNoPristine: 'Заморожен, но отсутствует заводской снимок (разморозка не удастся)',
+  hookDead: 'Хук не запускается (с версии 2.39 это тихий пропуск, как будто его нет)',
+  baselinePending: 'Базовая линия L0 не выровнена',
+  rulesPending: 'Правила L1 не выровнены',
 }
 
 export function collectStatus(cfg) {
@@ -113,25 +113,25 @@ export function collectStatus(cfg) {
   const coat = remainingMs(cfg)
   if (coat > 0) red('cooling', Math.ceil(coat / 1000) + 's')
 
-  // 致命组合：asar 已指向本地但代理没起 —— IDE 会报账号错误
+  // Критическая комбинация: asar уже указывает на localhost, но прокси не запущен — IDE выдаст ошибку аккаунта
   if (out.layers.ide?.local && !listening(cfg.divert?.port ?? 50100).listening) {
-    red('divertDown', 'asar 指向 127.0.0.1:' + (cfg.divert?.port ?? 50100) + ' 但代理没起')
+    red('divertDown', 'asar указывает на 127.0.0.1:' + (cfg.divert?.port ?? 50100) + ', но прокси не запущен')
   }
 
   out.processes = { app: processRunning('Antigravity.exe').running, ls: processRunning('language_server.exe').running }
   if (out.processes.app) red('appRunning')
 
-  // L0 / L1 只读体检
+  // Проверка L0 / L1 только на чтение
   try { out.layers.baseline = baseline.status(cfg) } catch { out.layers.baseline = { pending: 0 } }
   try { out.layers.rules = rules.status(cfg) } catch { out.layers.rules = { pending: 0, notes: ['error'] } }
   if (out.layers.baseline.pending) red('baselinePending', (out.layers.baseline.notes || []).join(','))
   if (out.layers.rules.pending) red('rulesPending', (out.layers.rules.notes || []).join(','))
-  // 更新器冻结状态
+  // Состояние заморозки апдейтера
   try { out.layers.update = updateStatus(cfg) } catch { out.layers.update = { pending: 0, notes: ['error'] } }
   if (out.layers.update.notes?.includes('should-freeze')) red('updateUnfrozen')
   if (out.layers.update.notes?.includes('missing-pristine') && out.layers.update.frozen) red('updateNoPristine')
 
-  // BYOK：开了就是另一条链路，不判红只给代价
+  // BYOK: если включен, используется другой маршрут; не помечаем красным, только сообщаем цену
   try {
     const userData = IS_MAC
       ? join(homedir(), 'Library', 'Application Support', 'Antigravity')
@@ -143,24 +143,24 @@ export function collectStatus(cfg) {
 
 export function statusLines(s) {
   const L = []
-  L.push(`宿主      ${s.host.root || '(未找到)'}  版本=${s.host.version || '?'}`)
-  L.push(`画像      ${s.profile.present ? '已加载 ' + s.profile.version : '缺失 (' + s.profile.error + ')'}`)
+  L.push(`Хост      ${s.host.root || '(не найден)'}  версия=${s.host.version || '?'}`)
+  L.push(`Профиль   ${s.profile.present ? 'загружен ' + s.profile.version : 'отсутствует (' + s.profile.error + ')'}`)
   const b = s.layers.binary
-  L.push(`binary    ${b ? (b.armored ? 'ARMORED' : 'not armored') + `  ${b.shape}  可覆盖锚点=${b.residual}/${b.total}` : '(未检查)'}`)
+  L.push(`binary    ${b ? (b.armored ? 'ARMORED' : 'not armored') + `  ${b.shape}  доступных якорей=${b.residual}/${b.total}` : '(не проверялся)'}`)
   const i = s.layers.ide
-  L.push(`ide(asar) ${i ? `${i.local ? 'PATCHED -> 127.0.0.1' : 'original'}  角标=${i.badged ? '有' : '无'}  unpacked=${i.unpacked}  原件=${i.origBackup ? '有' : '无'}` : '(未检查)'}`)
+  L.push(`ide(asar) ${i ? `${i.local ? 'PATCHED -> 127.0.0.1' : 'original'}  бейдж=${i.badged ? 'да' : 'нет'}  unpacked=${i.unpacked}  оригинал=${i.origBackup ? 'да' : 'нет'}` : '(не проверялся)'}`)
   const h = s.layers.hooks
-  L.push(`hooks     ${h.exists ? 'present' : 'missing'}${h.bom ? ' WITH BOM (broken!)' : ''}  我方键=${h.ours}/5  脚本漂移=${h.drift}`)
-  L.push(`更新器    ${s.layers.update?.frozen ? '已冻结' : '未冻结'}${s.layers.update?.hasPristine ? '（有出厂快照）' : ''}`)
-  L.push(`戳        ${s.layers.stamp ? s.layers.stamp.at : 'never applied'}`)
+  L.push(`hooks     ${h.exists ? 'present' : 'missing'}${h.bom ? ' WITH BOM (broken!)' : ''}  наши ключи=${h.ours}/5  дрейф скриптов=${h.drift}`)
+  L.push(`Апдейтер  ${s.layers.update?.frozen ? 'заморожен' : 'не заморожен'}${s.layers.update?.hasPristine ? ' (есть заводской снимок)' : ''}`)
+  L.push(`Штамп     ${s.layers.stamp ? s.layers.stamp.at : 'never applied'}`)
   L.push(`baseline  ${s.layers.baseline?.pending ? 'pending ' + s.layers.baseline.notes.join(',') : 'aligned'}`)
   L.push(`rules     ${s.layers.rules?.pending ? 'pending ' + s.layers.rules.notes.join(',') : 'aligned ' + (s.layers.rules?.bytes ?? '') + 'B'}`)
-  L.push(`进程      app=${s.processes.app ? '运行中' : '停'}  ls=${s.processes.ls ? '在' : '无'}`)
-  L.push(`BYOK      ${s.byok?.detected ? '已启用' : '未检测到'}${s.byok?.detected ? '（长这样：' + s.byok.hits[0] + '）' : ''}`)
+  L.push(`Процессы  app=${s.processes.app ? 'запущен' : 'остановлен'}  ls=${s.processes.ls ? 'да' : 'нет'}`)
+  L.push(`BYOK      ${s.byok?.detected ? 'включен' : 'не обнаружен'}${s.byok?.detected ? ' (найдено: ' + s.byok.hits[0] + ')' : ''}`)
   if (s.reds.length) {
     L.push('')
     for (const r of s.reds) L.push(`⚠ ${RED_LABEL[r.code] || r.code}${r.detail ? '  [' + r.detail + ']' : ''}`)
-  } else L.push('\n全绿')
+  } else L.push('\nВсё зелёное')
   const note = byokNote(s.byok)
   if (note) { L.push(''); L.push('ⓘ ' + note) }
   return L

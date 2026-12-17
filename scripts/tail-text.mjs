@@ -1,4 +1,4 @@
-// 打出正文尾部，看客户端到底渲染了什么
+// Вывести конец основного текста, чтобы посмотреть, что именно отрендерил клиент
 const l = await (await fetch('http://127.0.0.1:9222/json')).json()
 const p = l.find((x) => x.type === 'page' && /^https?:\/\/127\.0\.0\.1/.test(String(x.url)))
 const ws = new WebSocket(p.webSocketDebuggerUrl)

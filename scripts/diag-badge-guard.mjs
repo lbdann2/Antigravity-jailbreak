@@ -1,4 +1,4 @@
-// 看角标被删后，页面里的守护是否还在、还跑不跑
+// Проверка после удаления бейджа: остаётся ли на странице наблюдатель и продолжает ли он работать
 const list = await (await fetch('http://127.0.0.1:9222/json')).json()
 const t = list.find((x) => x.type === 'page' && String(x.url).includes('127.0.0.1'))
 const ws = new WebSocket(t.webSocketDebuggerUrl)

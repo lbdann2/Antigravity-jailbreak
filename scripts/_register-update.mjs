@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
-// 注册 update 子命令 + --with-hosts 开关
+// Регистрация подкоманды update + флага --with-hosts
 const argsPath = 'src/util/args.mjs'
 let args = readFileSync(argsPath, 'utf8')
 args = args.replace("'clean',", "'clean', 'with-hosts',")

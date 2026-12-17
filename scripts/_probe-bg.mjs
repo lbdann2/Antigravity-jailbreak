@@ -1,4 +1,4 @@
-// 找出应用自带的"背景"元素：大尺寸且有 background-image / <img> / 渐变
+// Находим встроенные «фоновые» элементы приложения: крупного размера с background-image / <img> / градиентом
 const l = await (await fetch('http://127.0.0.1:9222/json')).json()
 const p = l.find((x) => x.type === 'page' && /^https?:\/\/127\.0\.0\.1/.test(String(x.url)))
 const ws = new WebSocket(p.webSocketDebuggerUrl)

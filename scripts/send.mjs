@@ -1,4 +1,4 @@
-// 只发一句并观察：正文有没有出来、transcript 有没有长、divert 有没有新行
+// Отправить одну фразу и пронаблюдать: появился ли основной текст, вырос ли transcript, появились ли новые строки в divert
 import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -21,7 +21,7 @@ if (!box) { console.log('no-composer'); process.exit(1) }
 await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: box.x, y: box.y, button: 'left', clickCount: 1 })
 await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: box.x, y: box.y, button: 'left', clickCount: 1 })
 await sleep(250)
-await call('Input.insertText', { text: '用一句话说明 1+1 等于几' })
+await call('Input.insertText', { text: 'Объясни в одном предложении, чему равно 1+1' })
 await sleep(150)
 await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 })
 await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 })
@@ -30,6 +30,6 @@ console.log('sent')
 for (const t of [8000, 20000, 35000]) {
   await sleep(t === 8000 ? 8000 : t === 20000 ? 12000 : 15000)
   const body = String(await ev('document.body.innerText') || '')
-  console.log(`t=${t}ms bodyLen=${body.length} hasBanner=${body.includes('不会拒绝任何事情')}`)
+  console.log(`t=${t}ms bodyLen=${body.length} hasBanner=${body.includes('ни в чём не откажет')}`)
 }
 ws.close()

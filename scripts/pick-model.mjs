@@ -1,7 +1,7 @@
-// 选择模型：先点当前模型按钮开菜单，再点目标项
-// 用法: node scripts/pick-model.mjs "Claude Sonnet 5.5"
+// Выбор модели: сначала нажимаем кнопку текущей модели, чтобы открыть меню, затем выбираем нужный пункт
+// Использование: node scripts/pick-model.mjs "Claude Sonnet 5.5"
 const want = process.argv[2]
-if (!want) { console.log('用法: node scripts/pick-model.mjs "<模型名>"'); process.exit(1) }
+if (!want) { console.log('Использование: node scripts/pick-model.mjs "<имя_модели>"'); process.exit(1) }
 const l = await (await fetch('http://127.0.0.1:9222/json')).json()
 const pages = l.filter((x) => x.type === 'page' && /^https?:\/\/127\.0\.0\.1/.test(String(x.url)))
 const p = pages[pages.length - 1]
@@ -13,7 +13,7 @@ await new Promise((r) => { ws.onopen = r })
 const ev = async (e) => (await call('Runtime.evaluate', { expression: e, returnByValue: true })).result?.result?.value
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-// 开菜单：模型名在 span 里，父级 button 才是可点的。已经开着就别再点（会 toggle 关掉）
+// Открытие меню: название модели находится внутри span, а кликабельной является родительская button. Если меню уже открыто, не нажимаем повторно (иначе переключится и закроется)
 const opened = await ev(`(() => {
   if (document.querySelectorAll('.agy-overlay-item').length > 0) return 'already-open'
   const span = [...document.querySelectorAll('span')]
@@ -28,7 +28,7 @@ await sleep(1300)
 const hit = await ev(`(() => {
   const items = [...document.querySelectorAll('.agy-overlay-item')]
   const want = ${JSON.stringify(want)}
-  // 菜单项文本可能是 "Gemini 4 NeonMediumNew"（没有空格），所以先精确、再退化成前缀
+  // Текст пункта меню может быть вида "Gemini 4 NeonMediumNew" (без пробелов), поэтому сначала ищем точное совпадение, затем по префиксу
   const loose = want.replace(/\\s*(Medium|High|Low)$/i, '')
   const item = items.find((el) => String(el.textContent || '').includes(want)) ||
     items.find((el) => String(el.textContent || '').includes(loose))
@@ -43,6 +43,6 @@ const now = await ev(`(() => {
     .find((s) => /Gemini 4 .*(Medium|High)|Claude .*(Medium|High)/.test(String(s.textContent || '')))
   return span ? String(span.textContent).trim().slice(0, 50) : 'unknown'
 })()`)
-console.log('开菜单:', opened, '| 点击:', hit, '| 现在:', now)
+console.log('Открытие меню:', opened, '| Выбор:', hit, '| Текущая:', now)
 ws.close()
 process.exit(hit === 'not-found' ? 1 : 0)

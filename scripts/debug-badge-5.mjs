@@ -1,4 +1,4 @@
-// 五次插桩：把真块的分支逐行打日志，定位到底在哪一步退出
+// Пятая инструментация: построчное логирование веток реального блока для определения шага, на котором происходит выход
 import { writeFileSync, copyFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { openAsar, readEntry } from '../src/host/asar/read.mjs'

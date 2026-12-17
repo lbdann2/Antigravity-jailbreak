@@ -1,4 +1,4 @@
-// 临时插桩：往 main.js 追加一段把事件写到 TEMP 的调试代码，用来定位钩子到底有没有跑
+// Временная инструментация: добавление отладочного кода в main.js для записи событий в TEMP и проверки срабатывания хука
 import { readFileSync, writeFileSync, copyFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { openAsar } from '../src/host/asar/read.mjs'

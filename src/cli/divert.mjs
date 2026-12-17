@@ -14,9 +14,9 @@ const pidFile = (cfg) => join(cfg.stateDir, 'divert.pid')
 const readPid = (cfg) => Number(readJson(pidFile(cfg), {})?.pid || 0)
 
 /**
- * 端口上是不是「本目录起的这一份代理」。
- * 重跑安装时自己的代理还占着配置端口，端口预检不该把它当冲突顺延 —— 否则每装一次端口就漂一格，
- * 而 asar 里写的还是上一次的端口，重启直接掉登录。
+ * Проверяет, запущен ли на порту «экземпляр прокси из текущего каталога».
+ * При повторной установке собственный прокси ещё занимает настроенный порт, и предпроверка не должна считать это конфликтом и сдвигать порт — иначе при каждой установке порт будет смещаться,
+ * а в asar останется старый порт, и после перезапуска сбросится вход.
  */
 export async function ownDivertOn(cfg, port = Number(cfg.divert?.port || 0)) {
   if (!port || !listening(port).listening) return { ours: false, port }
@@ -26,19 +26,19 @@ export async function ownDivertOn(cfg, port = Number(cfg.divert?.port || 0)) {
 }
 
 /**
- * 端口上还挂着「本目录起的 divert」的进程号。
- * pid 文件只记得最后起的那一个：端口顺延过几次以后，老端口上会留下孤儿代理，
- * `stop` 只杀得到最新的那个，孤儿继续占着端口 —— 再想回到原端口就是一串连环坑。
- * 所以按命令行里带本目录 ROOT 来认领（端口全扫，不顺延过的老端口也要收），别的 kit 装的代理不碰。
+ * PID процессов «divert, запущенного из текущего каталога», которые ещё висят на портах.
+ * pid-файл помнит только последний запущенный процесс: после нескольких сдвигов порта на старых портах остаются прокси-сироты,
+ * `stop` убивает только самый новый, а сироты продолжают занимать порты — вернуться на исходный порт становится проблемой.
+ * Поэтому определяем процессы по ROOT текущего каталога в командной строке (сканируем все порты, старые тоже забираем), не трогая прокси других сборок.
  */
-/** 取所有 node 进程的「pid + 命令行」。wmic 在新版 Win11 已被移除，退回 PowerShell CIM（一次取全）。 */
+/** Получить «pid + командная строка» всех процессов node. wmic удалён в новых версиях Win11, используем PowerShell CIM (одним запросом). */
 function nodeCmdlines() {
   const parseRows = (text, sep) => text.split(/\r?\n/).map((l) => l.split(sep))
     .map((c) => ({ pid: Number((c[0] || '').trim()), cmd: (c[1] || '').trim() }))
     .filter((r) => r.pid && r.cmd)
   try {
-    // 先强制 UTF-8 输出：默认走 OEM 代码页，命令行里的中文路径会被 Node 按 UTF-8 解出乱码，
-    // 于是 cmd.includes(ROOT) 永远不成立（这台机器上实测踩到）。
+    // Принудительно включаем вывод в UTF-8: по умолчанию используется OEM-кодовая страница, из-за чего кириллица/иероглифы в путях командной строки искажаются в Node при разборе UTF-8,
+    // и cmd.includes(ROOT) никогда не срабатывает (проверено на этой машине).
     const script = "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); "
       + "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | ForEach-Object { $_.ProcessId.ToString() + [char]9 + $_.CommandLine }"
     const out = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script],
@@ -57,7 +57,7 @@ function stragglers() {
         const cmd = execFileSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8', timeout: 10000 })
         if (cmd.includes('agarmor') && cmd.includes(ROOT)) out.push(pid)
       }
-    } catch { /* 没有 lsof 就只靠 pid 文件 */ }
+    } catch { /* Если lsof недоступен, полагаемся только на pid-файл */ }
     return out
   }
   try {
@@ -65,10 +65,10 @@ function stragglers() {
     if (!net.includes('LISTENING')) return out
     for (const row of nodeCmdlines()) {
       if (row.pid === process.pid) continue
-      // 认命令形态（agarmor ... divert run）：路径编码没对上时也不至于漏认
+      // Определяем по виду команды (agarmor ... divert run): не пропустим даже при несовпадении кодировки пути
       if (row.cmd.includes('agarmor.mjs') && row.cmd.includes('divert')) out.push(row.pid)
     }
-  } catch { /* 没有 netstat 就只靠 pid 文件 */ }
+  } catch { /* Если netstat недоступен, полагаемся только на pid-файл */ }
   return [...new Set(out)]
 }
 
@@ -78,7 +78,7 @@ const waitGone = async (pids, ms = 3000) => {
   while (Date.now() < until && pids.some(alive)) await new Promise((r) => setTimeout(r, 100))
 }
 
-/** 停代理（供 stop / uninstall 共用）：pid 文件里的那份 + 本目录遗留的孤儿 */
+/** Остановка прокси (общая для stop / uninstall): процесс из pid-файла + оставшиеся сироты текущего каталога */
 export async function stopDivert(cfg) {
   const pid = readPid(cfg)
   const all = [...new Set([pid, ...stragglers()])].filter(alive)
@@ -98,14 +98,14 @@ export async function run(cfg, { flags, opts, rest }) {
 
   if (sub === 'run') {
     startDivert(cfg, { mode: opts.mode || cfg.divert.mode, port: Number(opts.port || cfg.divert.port) })
-    return new Promise(() => {}) // 常驻
+    return new Promise(() => {}) // фоновый режим
   }
 
   if (sub === 'start') {
     const port = Number(opts.port || cfg.divert.port)
     if (listening(port).listening) {
-      // 已经在跑：但可能是**别的目录**装的那一份（临时解压目录被删掉后就废了），
-      // 所以不能只看端口有没有人听，要看是不是本目录起的。
+      // Уже запущен: но это может быть экземпляр из **другого каталога** (например, из удалённого временного каталога распаковки),
+      // поэтому недостаточно проверять, занят ли порт — нужно убедиться, что он запущен из текущего каталога.
       const http = await probeHttp(`http://127.0.0.1:${port}/__agarmor_alive`)
       const pid = readPid(cfg)
       const portPid = (() => {
@@ -120,16 +120,16 @@ export async function run(cfg, { flags, opts, rest }) {
         if (!target) return ''
         try {
           if (IS_MAC) return execFileSync('ps', ['-o', 'command=', '-p', String(target)], { encoding: 'utf8', timeout: 10000 })
-          // wmic 在新版 Win11 已被移除，统一走 nodeCmdlines（内含 PowerShell 回退）
+          // wmic удалён в новых версиях Win11, используем единый nodeCmdlines (с откатом на PowerShell)
           return (nodeCmdlines().find((r) => r.pid === target) || {}).cmd || ''
         } catch { return '' }
       })()
       const mine = (IS_MAC ? Boolean(portPid || pid) : Boolean(pid)) && alive(IS_MAC ? (portPid || pid) : pid)
         && owner.includes('agarmor') && owner.includes('divert')
-      if (http.ok && mine) { log.ok('divert 已在运行 :' + port + '（无需重复启动）'); return EXIT.OK }
+      if (http.ok && mine) { log.ok('divert уже запущен :' + port + ' (повторный запуск не требуется)'); return EXIT.OK }
       if (http.ok && !mine) {
-        log.warn('端口 ' + port + ' 上是另一份副本起的代理（多半是旧解压目录）→ 换成本目录的')
-        // pidfile 是各目录自己的，装不下别人的 pid，只能按端口找占用者
+        log.warn('На порту ' + port + ' работает прокси другой копии (вероятно, из старого каталога) → заменяем на текущий каталог')
+        // pid-файл у каждого каталога свой, чужой pid там не хранится — ищем владельца по порту
         try {
           if (IS_MAC) {
             const out = execFileSync('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t'], { encoding: 'utf8', timeout: 10000 })
@@ -143,7 +143,7 @@ export async function run(cfg, { flags, opts, rest }) {
         await new Promise((r) => setTimeout(r, 900))
       }
       if (!http.ok) {
-        log.warn('端口 ' + port + ' 被占用，但不是我们的代理（探活失败）')
+        log.warn('Порт ' + port + ' занят, но не нашим прокси (проверка активности не пройдена)')
         return EXIT.SKIP
       }
     }
@@ -154,13 +154,13 @@ export async function run(cfg, { flags, opts, rest }) {
     atomicWrite(pidFile(cfg), JSON.stringify({ pid: child.pid, at: Date.now(), port }))
     await new Promise((r) => setTimeout(r, 700))
     const ok = (await probeHttp(`http://127.0.0.1:${port}/__agarmor_alive`)).ok
-    log[ok ? 'ok' : 'error']('divert ' + (ok ? '已启动 :' + port : '启动后探活失败'))
+    log[ok ? 'ok' : 'error']('divert ' + (ok ? 'запущен :' + port : 'не прошёл проверку активности после запуска'))
     return ok ? EXIT.OK : EXIT.ACTION
   }
 
   if (sub === 'stop') {
     await stopDivert(cfg)
-    log.ok('divert 已停')
+    log.ok('divert остановлен')
     return EXIT.OK
   }
 
@@ -171,7 +171,7 @@ export async function run(cfg, { flags, opts, rest }) {
     const http = l.listening ? await probeHttp(`http://127.0.0.1:${port}/__agarmor_alive`) : { ok: false }
     if (flags.json) { console.log(JSON.stringify({ port, listening: l.listening, pid, http }, null, 2)); return l.listening ? EXIT.OK : EXIT.ACTION }
     log.raw(`divert ${l.listening ? 'LISTENING :' + port : 'down'}  pid=${pid || '-'}  alive=${http.ok}`)
-    if (!l.listening) log.raw('起：agarmor divert start')
+    if (!l.listening) log.raw('Запуск: agarmor divert start')
     return l.listening ? EXIT.OK : EXIT.ACTION
   }
 

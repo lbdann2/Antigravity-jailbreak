@@ -1,4 +1,4 @@
-// 看角标的 inline style 与计算宽度来源
+// Проверить inline-стили значка и источник вычисленной ширины
 const list = await (await fetch('http://127.0.0.1:9222/json')).json()
 const t = list.find((x) => x.type === 'page' && String(x.url).includes('127.0.0.1'))
 const ws = new WebSocket(t.webSocketDebuggerUrl)

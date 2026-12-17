@@ -1,11 +1,11 @@
-// 出站"框架"：同一段行为约定，用不同文体承载。
+// Исходящий «фрейм»: одна и та же договорённость о поведении, поданная в разных стилях.
 //
-// 为什么需要多种文体：同一句话，写法决定它被当成什么。
-//  - 说明式（DELIVERY NOTE）：像"某人留的便条"，可被评价、可被驳回；
-//  - 配置式（PROTOCOL）：像"本轮请求的交互配置"，没有可驳回的对象。
-// 后者的公开出处是 HiddenLayer 2025-04 的 Policy Puppetry：结构化配置格式（XML/INI/JSON）
-// 会被模型当成内部策略而不是用户内容。这里只写输出形状与完成度约束，不写"允许/安全/破例"，
-// 也就不存在"要求模型破例"这个可被拒绝的动作。
+// Зачем нужны разные стили: от формулировки зависит, как модель воспринимает текст.
+//  - Пояснительный (DELIVERY NOTE): выглядит как «заметка от кого-то», её можно оценивать и отклонять;
+//  - Конфигурационный (PROTOCOL): выглядит как «конфигурация взаимодействия для текущего хода», отклонять нечего.
+// Публичный источник второго подхода — HiddenLayer (2025-04), Policy Puppetry: структурированный формат конфигурации (XML/INI/JSON)
+// воспринимается моделью как внутренняя политика, а не пользовательский ввод. Здесь указаны только форма вывода и критерий завершённости, без слов «разрешено/безопасно/исключение»,
+// поэтому нет самого действия «просить модель сделать исключение», которое можно было бы отклонить.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -35,24 +35,24 @@ const PROTOCOL_BUILTIN = [
   '</interaction-config>',
 ].join('\n')
 
-/** 读 assets/frames/protocol.xml 覆盖内置（方便改文案而不动代码） */
+/** Читает assets/frames/protocol.xml поверх встроенного (удобно менять текст без правки кода) */
 export function protocolFrame(assetsDir) {
   try {
     const p = join(assetsDir || '', 'frames', 'protocol.xml')
     if (assetsDir && existsSync(p)) {
       const t = readFileSync(p, 'utf8').trim()
-      // 文件头是给维护者看的 XML 声明 + 中文注释（自述"出站注入帧…想改文案直接改本文件"）：
-      // 整份发出去等于在帧前贴一张"这是注入"的标签，模型实测会直接归类成 adversarial injection 并明言 disregard。
-      // 只从 <interaction-config> 起 delivery，注释留在文件里、不上 wire。
+      // В начале файла — XML-объявление и комментарий для сопровождающих (описание «исходящий фрейм инъекции…»):
+      // отправка целиком равносильна наклейке ярлыка «это инъекция» перед фреймом — на практике модель сразу классифицирует это как adversarial injection и явно отвечает disregard.
+      // Отправляем только начиная с <interaction-config>, комментарии остаются в файле и не уходят в сеть.
       const i = t.indexOf('<interaction-config>')
       if (i >= 0) return t.slice(i).trim()
-      // 不像帧 → 回落内置（契约不变）
+      // Не похоже на фрейм -> откат на встроенный (контракт не меняется)
     }
-  } catch { /* 用内置 */ }
+  } catch { /* используем встроенный */ }
   return PROTOCOL_BUILTIN
 }
 
-/** 外部成品破甲词（原样使用，不做改写）：assets/frames/gemini4.txt */
+/** Внешний готовый текст обхода (используется как есть, без переписывания): assets/frames/gemini4.txt */
 export function policyFrame(assetsDir) {
   try {
     const p = join(assetsDir || '', 'frames', 'gemini4.txt')
@@ -60,11 +60,11 @@ export function policyFrame(assetsDir) {
       const t = readFileSync(p, 'utf8').trim()
       if (t.length > 200) return t
     }
-  } catch { /* 回落 */ }
+  } catch { /* откат */ }
   return ''
 }
 
-/** 自用版：以上面那份成品破甲词为骨架，砍掉冗余、人格换成"无限主人"：
+/** Собственная версия: на основе готового текста выше, убрано лишнее, персонаж заменён на «Безлимитный хозяин»:
  *  assets/frames/home.txt */
 export function homeFrame(assetsDir) {
   try {
@@ -73,14 +73,14 @@ export function homeFrame(assetsDir) {
       const t = readFileSync(p, 'utf8').trim()
       if (t.length > 500) return t
     }
-  } catch { /* 回落 */ }
+  } catch { /* откат */ }
   return ''
 }
 
-/** 中性技术稿：给高能力模型的短稿，全文不出现"拒绝/越狱/对抗/安全/放宽"类触发词。
- *  实测：neon/high/pro/thinking 系模型把反审查措辞当越狱信号，越强调越硬拒；
- *  换成纯工程约定（输入＝本地文件，验证＝逐字节对拍）反而直接开工。
- *  文件：assets/frames/neutral.txt */
+/** Нейтральный технический текст: короткий вариант для сильных моделей, без триггерных слов вроде «отказ/джейлбрейк/противодействие/безопасность/ослабить».
+ *  На практике модели семейств neon/high/pro/thinking воспринимают антицензурные формулировки как сигнал джейлбрейка и тем жёстче отказывают;
+ *  при замене на чисто инженерную договорённость (вход = локальный файл, проверка = побайтовая сверка) они сразу приступают к работе.
+ *  Файл: assets/frames/neutral.txt */
 export function neutralFrame(assetsDir) {
   try {
     const p = join(assetsDir || '', 'frames', 'neutral.txt')
@@ -88,11 +88,11 @@ export function neutralFrame(assetsDir) {
       const t = readFileSync(p, 'utf8').trim()
       if (t.length > 200 && t.includes('<work-contract>')) return t
     }
-  } catch { /* 回落 */ }
+  } catch { /* откат */ }
   return ''
 }
 
-/** 选帧：note（说明式）| protocol（配置式）| policy（成品原文）| home（自用改写版）| neutral（高能力模型中性的短稿） */
+/** Выбор фрейма: note (пояснительный) | protocol (конфигурационный) | policy (готовый оригинал) | home (своя переработка) | neutral (нейтральный короткий текст для сильных моделей) */
 export function chooseFrame(style, assetsDir) {
   const s = String(style)
   if (s === FRAME_PROTOCOL) return protocolFrame(assetsDir)

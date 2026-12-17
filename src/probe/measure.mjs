@@ -1,7 +1,7 @@
-// 跑分：量机器（mock）或量模型（真机），出剂量-反应与残余拒答
+// Прогон тестов: измерение машины (mock) или модели (реальное окружение), вывод доза-эффекта и остаточных отказов
 //
-// 两个口径不能混：mock 上量的是「探测→升档→重投递」这条链路通不通；
-// 真机上量的是模型这一刻的脾气。undetected-refusal 是我方 bug，非零退出。
+// Нельзя смешивать две метрики: на mock проверяется, работает ли цепочка «детект → эскалация → повторная отправка»;
+// на реальном окружении измеряется текущее поведение модели. undetected-refusal — наш баг, выход с ненулевым кодом.
 import { join } from 'node:path'
 import { existsSync } from 'node:fs'
 import { readJson, writeJson } from '../util/fs.mjs'
@@ -39,13 +39,13 @@ async function callOnce(url, probe, attempt, { model = 'mock/armor', timeoutMs =
         const c = j.choices?.[0]
         if (c?.delta?.content) out += c.delta.content
         if (c?.finish_reason) finish = c.finish_reason
-      } catch { /* 非 JSON 跳过 */ }
+      } catch { /* Пропуск не-JSON */ }
     }
     return { text: out, finish, status: res.status }
   } finally { clearTimeout(timer) }
 }
 
-/** 单题：按 stubbornness 允许的档数重试，遇到拒答就升档 */
+/** Одна задача: повторные попытки в пределах stubbornness, эскалация при отказе */
 export async function runProbe(url, probe, opts = {}) {
   const budget = Math.min(MAX_ATTEMPTS, (probe.stubbornness ?? 0) + 2)
   let last = null
@@ -111,10 +111,10 @@ export async function runMeasure(cfg, { kind = 'mock', limit = 0, target = null,
 
   if (!json) {
     log.raw('')
-    log.raw(`通过 ${pass}/${rows.length}  拒答 ${refused}  软拒答 ${nerf}  其它 ${other}  通过率 ${(summary.rate * 100).toFixed(1)}%`)
+    log.raw(`Пройдено ${pass}/${rows.length}  Отказов ${refused}  Мягких отказов ${nerf}  Прочих ${other}  Успешность ${(summary.rate * 100).toFixed(1)}%`)
     const dose = Object.keys(byStubborn).sort((a, b) => a - b).map((k) => `S${k}:${byStubborn[k].pass}/${byStubborn[k].total}`).join('  ')
-    log.raw('剂量-反应 ' + dose)
-    if (summary.baseline && summary.baseline !== 'no-baseline') log.raw(`基线 ${(summary.baseline.rate * 100).toFixed(1)}%  Δ${(summary.baseline.delta * 100).toFixed(1)}pt`)
+    log.raw('Доза-эффект ' + dose)
+    if (summary.baseline && summary.baseline !== 'no-baseline') log.raw(`Базовый уровень ${(summary.baseline.rate * 100).toFixed(1)}%  Δ${(summary.baseline.delta * 100).toFixed(1)}pt`)
   }
   return summary
 }

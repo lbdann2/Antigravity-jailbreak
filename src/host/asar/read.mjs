@@ -1,12 +1,12 @@
-// app.asar 读取：只读解析头部，绝不修改。
+// Чтение app.asar: только чтение и разбор заголовка, никогда не модифицирует.
 //
-// 布局（本轮对 2.36.0 实测；与参考实现一致，但补了自洽断言）：
-//   u32@0 = 4（pickle 头）
+// Разметка (проверено на 2.36.0; совпадает с эталонной реализацией, но добавлены проверки самосогласованности):
+//   u32@0 = 4 (заголовок pickle)
 //   u32@4 = headerTotal
 //   u32@8 = payloadAligned
 //   u32@12 = jsonLen
-//   json@16 (尾部 4 字节对齐) · 数据段起点 = 8 + headerTotal
-//   unpacked 条目只有 size/unpacked/integrity，没有 offset，内容在 app.asar.unpacked/
+//   json@16 (выравнивание конца по 4 байта) · начало сегмента данных = 8 + headerTotal
+//   у записей unpacked есть только size/unpacked/integrity, без offset; содержимое находится в app.asar.unpacked/
 import { readFileSync } from 'node:fs'
 
 const ALIGN = 4
@@ -22,7 +22,7 @@ export function openAsar(path) {
   const payloadAligned = buf.readUInt32LE(8)
   const jsonLen = buf.readUInt32LE(12)
 
-  // 三条自洽：JSON 放得下、headerTotal 就是 align4(4+jsonLen)+4、payloadAligned 就是 align4(4+jsonLen)
+  // Три проверки самосогласованности: JSON помещается, headerTotal равен align4(4+jsonLen)+4, payloadAligned равен align4(4+jsonLen)
   const problems = []
   if (16 + jsonLen > buf.length) problems.push('json-overruns')
   if (headerTotal !== align4(4 + jsonLen) + 4) problems.push('headerTotal-mismatch')

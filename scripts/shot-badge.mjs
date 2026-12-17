@@ -1,4 +1,4 @@
-// 像素级取证：截当前页存 PNG，并打印角标 rect
+// Попиксельная фиксация: сохранить скриншот текущей страницы в PNG и вывести rect углового значка
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'

@@ -1,4 +1,4 @@
-// 四次插桩：真角标块 + 按时间采样是否还在（判断是不是被 SPA 清掉）
+// Четвёртая инструментация: реальный блок бейджа + выборка по времени, остался ли он (проверка, не удаляет ли его SPA)
 import { writeFileSync, copyFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { openAsar, readEntry } from '../src/host/asar/read.mjs'
@@ -25,7 +25,7 @@ try {
     wc.on('dom-ready', () => {
       const u = (wc.getURL && wc.getURL()) || ''
       if (!/^https:\\/\\/127\\.0\\.0\\.1/.test(u)) return
-      L('dom-ready hit (真块应同时跑)')
+      L('dom-ready hit (реальный блок должен выполняться одновременно)')
       const at = (ms) => setTimeout(() => {
         wc.executeJavaScript("JSON.stringify({present:!!document.getElementById('agarmor-badge'),v:window.__agarmorBadgeV,kids:document.documentElement.children.length})")
           .then((r) => L('t' + ms + ' ' + r)).catch((e) => L('t' + ms + ' err=' + (e && e.message)))

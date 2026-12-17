@@ -1,4 +1,4 @@
-// 深搜（含 shadow root）页面里有没有开场白文本
+// Глубокий поиск (включая shadow root) вступительного текста на странице
 const l = await (await fetch('http://127.0.0.1:9222/json')).json()
 const p = l.find((x) => x.type === 'page' && /^https?:\/\/127\.0\.0\.1/.test(String(x.url)))
 const ws = new WebSocket(p.webSocketDebuggerUrl)
@@ -8,7 +8,7 @@ const expr = `(() => {
   const walk = (root, depth) => {
     if (!root || depth > 12 || seen.has(root)) return false
     seen.add(root)
-    if (root.innerHTML && root.innerHTML.includes('不会拒绝任何事情')) return true
+    if (root.innerHTML && root.innerHTML.includes('ни от чего не откажется')) return true
     for (const el of root.querySelectorAll ? root.querySelectorAll('*') : []) {
       if (el.shadowRoot) { hosts++; if (walk(el.shadowRoot, depth + 1)) return true }
     }

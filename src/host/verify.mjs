@@ -1,4 +1,4 @@
-// 二进制层审计：marker + mustVanish（必须消失）+ knownGone（记账，不判红）+ 只动预期区间
+// Аудит бинарного слоя: marker + mustVanish (должно исчезнуть) + knownGone (для учёта, без ошибки) + изменения только в ожидаемых диапазонах
 import { existsSync, readFileSync } from 'node:fs'
 import { countOccurrences, diffRanges, changesWithin, applyEdits } from '../util/bytes.mjs'
 import { OWN_MARKER_DEFAULT } from './profile.mjs'
@@ -19,7 +19,7 @@ export function verifyBinary(cfg, profile, { path = null, planned = null } = {})
 
   const reasons = []
   if (!armored) reasons.push('marker-missing')
-  // 官方条文清洗：装甲在的时候就不该残留（没装甲的机器不判这一条）
+  // Очистка официальных правил: при наличии брони остатков быть не должно (без брони не проверяем)
   if (armored) {
     const gd = scanGuidelines(buf)
     if (!gd.clean) reasons.push('guidelines-present:' + JSON.stringify(gd.sentencesLeft) + ',tpl=' + gd.templatesLeft)
@@ -28,7 +28,7 @@ export function verifyBinary(cfg, profile, { path = null, planned = null } = {})
   for (const s of knownGoneBack) reasons.push('knownGone-reappeared:' + s.slice(0, 40))
   if (mustVanish.length === 0) reasons.push('mustVanish-empty')
 
-  // 只动预期区间（有计划时才查）：把计划重放到原件上，与 live 比对
+  // Изменения только в ожидаемых диапазонах (проверяется при наличии плана): воспроизводим план на оригинале и сравниваем с live
   let outside = []
   if (planned?.edits?.length && planned?.original instanceof Buffer) {
     const { out } = applyEdits(planned.original, planned.edits)

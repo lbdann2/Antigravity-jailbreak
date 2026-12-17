@@ -1,6 +1,6 @@
-// L0 基线：把宿主 settings 调到「不弹权限确认」的档位，合并写、可回滚、可校验
+// Базовый слой L0: переводит settings хоста в режим «без всплывающих подтверждений прав», слияние при записи, откат и проверка
 //
-// 只改 userSettings 里几个已知键，其余原样保留。写入前必备份。
+// Меняет только несколько известных ключей в userSettings, остальное сохраняет как есть. Перед записью обязательно создаёт резервную копию.
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { atomicWrite, copyAtomic, readJson } from '../util/fs.mjs'

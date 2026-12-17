@@ -1,4 +1,4 @@
-// 三次插桩：把 executeJavaScript 的 resolve/reject 落日志
+// Третья инструментация: запись resolve/reject вызовов executeJavaScript в лог
 import { writeFileSync, copyFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { openAsar, readEntry } from '../src/host/asar/read.mjs'

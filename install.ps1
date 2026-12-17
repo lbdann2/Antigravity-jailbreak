@@ -1,4 +1,4 @@
-﻿# 无限N代-反重力 · 安装
+﻿# Бесконечное N-поколение Antigravity · Установка
 
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch {}
@@ -7,8 +7,8 @@ chcp 65001 > $null 2>&1
 $Kit = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
 $Cli = Join-Path $Kit 'bin\agarmor.mjs'
 
-function Pause-IfInteractive($msg = '按回车退出') {
-  # 非交互（CI / 管道 / 脚本里调用）时 Read-Host 会一直挂着，别让它卡死
+function Pause-IfInteractive($msg = 'Нажмите Enter для выхода') {
+  # В неинтерактивном режиме (CI / конвейер / вызов из скрипта) Read-Host зависнет, не даём ему заблокироваться
   try {
     if ([Console]::IsInputRedirected) { return }
     Read-Host $msg
@@ -25,75 +25,75 @@ function Fail($msg, $hint) {
 }
 
 Write-Host '==============================================' -ForegroundColor Green
-Write-Host '  无限N代-反重力 · 安装' -ForegroundColor Green
-Write-Host '  项目来源：O站 https://openorigin.link/' -ForegroundColor DarkGreen
+Write-Host '  Бесконечное N-поколение Antigravity · Установка' -ForegroundColor Green
+Write-Host '  Источник проекта: O-site https://openorigin.link/' -ForegroundColor DarkGreen
 Write-Host '==============================================' -ForegroundColor Green
 Write-Host ''
 
-# 1) 预检：Node
+# 1) Предпроверка: Node
 $node = Get-Command node -ErrorAction SilentlyContinue
 if (-not $node) {
-  Fail '没检测到 Node.js（需要 20 或更新）。' '装完 Node 再重跑本安装：https://nodejs.org/zh-cn/download'
+  Fail 'Node.js не обнаружен (требуется версия 20 или новее).' 'Установите Node и перезапустите установку: https://nodejs.org/'
 }
 $ver = & node -v
-if ([int](($ver -replace '^v','') -split '\.')[0] -lt 20) { Fail ('Node 版本太旧：' + $ver) '需要 20+，请升级后重跑。' }
-if (-not (Test-Path $Cli)) { Fail ('安装包不完整，缺 ' + $Cli) '重新解压完整的压缩包。' }
+if ([int](($ver -replace '^v','') -split '\.')[0] -lt 20) { Fail ('Версия Node слишком старая: ' + $ver) 'Требуется 20+, обновите и перезапустите.' }
+if (-not (Test-Path $Cli)) { Fail ('Пакет установки неполный, отсутствует ' + $Cli) 'Распакуйте полный архив заново.' }
 
-# 2) 预检：宿主
+# 2) Предпроверка: хост
 $probe = & node $Cli host probe --json 2>$null | Out-String
-if (-not $probe) { Fail '探测宿主失败。' '确认已安装 Antigravity 并至少启动过一次。' }
+if (-not $probe) { Fail 'Не удалось определить хост.' 'Убедитесь, что Antigravity установлен и запускался хотя бы один раз.' }
 $info = $probe | ConvertFrom-Json
-if (-not $info.version) { Fail '没找到 Antigravity 安装目录。' '先用官方安装包装好并启动一次，再回来重跑。' }
+if (-not $info.version) { Fail 'Каталог установки Antigravity не найден.' 'Сначала установите официальный пакет, запустите его один раз и повторите попытку.' }
 
-Write-Host ('[*] 检测到 Antigravity ' + $info.version) -ForegroundColor Cyan
+Write-Host ('[*] Обнаружен Antigravity ' + $info.version) -ForegroundColor Cyan
 $shape = $info.binary.shape
 $cov = [math]::Round(($info.binary.coverage * 100), 1)
-Write-Host ('[*] 二进制锚点覆盖：' + $cov + '%（形状 ' + $shape + '）') -ForegroundColor Cyan
+Write-Host ('[*] Покрытие бинарных якорей: ' + $cov + '% (форма ' + $shape + ')') -ForegroundColor Cyan
 
 if ($shape -eq 'foreign' -or $cov -lt 85) {
   Write-Host ''
-  Write-Host ('[!] 这个版本没有专门适配（覆盖 ' + $cov + '%），打补丁有风险。') -ForegroundColor Yellow
-  Write-Host '    继续会在打完后做自检，失败会自动还原；但仍建议先备份。' -ForegroundColor Yellow
-  $go = Read-Host '    仍要继续？[y/N]'
-  if ($go -notmatch '^[Yy]') { Fail '已按你的选择中止。' '把 resources\bin\language_server.exe 发给作者做适配。' }
+  Write-Host ('[!] Эта версия специально не адаптирована (покрытие ' + $cov + '%), патч может быть рискованным.') -ForegroundColor Yellow
+  Write-Host '    При продолжении после патча выполнится самопроверка с автооткатом при ошибке, но лучше сделать бэкап.' -ForegroundColor Yellow
+  $go = Read-Host '    Всё равно продолжить? [y/N]'
+  if ($go -notmatch '^[Yy]') { Fail 'Прервано по вашему выбору.' 'Отправьте resources\bin\language_server.exe автору для адаптации.' }
 }
 
-# 3) 关闭 Antigravity（连子进程树一起，并等到真的退出）
+# 3) Закрытие Antigravity (включая дерево дочерних процессов, до реального выхода)
 $stopScript = Join-Path $Kit 'scripts\stop-host.ps1'
 if (Test-Path $stopScript) { . $stopScript } else { function Stop-AntigravityAndWait { param($TimeoutSeconds) Get-Process -Name 'Antigravity','language_server' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 6; return 1 } }
 $running = @(Get-Process -Name 'Antigravity', 'language_server' -ErrorAction SilentlyContinue)
 if ($running.Count -gt 0) {
   Write-Host ''
-  Write-Host ('[*] 关闭 Antigravity（' + $running.Count + ' 个进程，连子进程树）并等待句柄释放…') -ForegroundColor Cyan
+  Write-Host ('[*] Закрытие Antigravity (' + $running.Count + ' процессов, включая дочерние) и ожидание освобождения дескрипторов...') -ForegroundColor Cyan
   $n = Stop-AntigravityAndWait -TimeoutSeconds 25
   $left = @(Get-Process -Name 'Antigravity', 'language_server' -ErrorAction SilentlyContinue).Count
   if ($left -gt 0) {
-    Write-Host ('[!] 还有 ' + $left + ' 个进程没退（可能被安全软件拦住）。继续安装，binary 层若撞 locked 会自动重试/回滚。') -ForegroundColor Yellow
+    Write-Host ('[!] Осталось ' + $left + ' незавершённых процессов (возможно, блокирует антивирус). Продолжаем установку; слой binary при блокировке повторит попытку или откатится.') -ForegroundColor Yellow
   } else {
-    Write-Host ('[*] 已全部退出（' + $n + ' 个）') -ForegroundColor Cyan
+    Write-Host ('[*] Все процессы завершены (' + $n + ')') -ForegroundColor Cyan
   }
 }
 
-# 4) 安装（分层，失败即停）
+# 4) Установка (послойная, остановка при ошибке)
 Write-Host ''
-Write-Host '[*] 开始安装（规则 / 钩子 / 端点改道 / 角标 / 判官补丁 / 冻结更新器）' -ForegroundColor Cyan
+Write-Host '[*] Начало установки (правила / хуки / перенаправление эндпоинта / бейдж / патч судьи / заморозка обновлятора)' -ForegroundColor Cyan
 & node $Cli install --apply --force
-if ($LASTEXITCODE -ne 0) { Fail '安装过程中有层没打上（看上面输出）。' '可以直接重跑本安装，已对齐的层会自动跳过。' }
+if ($LASTEXITCODE -ne 0) { Fail 'Во время установки один из слоёв не применился (см. вывод выше).' 'Можно сразу перезапустить установку — уже выровненные слои пропустятся автоматически.' }
 
-# 5) 起代理：这里是硬前置——asar 已经指向本机，代理不活就等于掉登录
+# 5) Запуск прокси: жёсткое требование — asar уже указывает на localhost, без прокси слетит авторизация
 & node $Cli divert start
 if ($LASTEXITCODE -ne 0) {
   Write-Host ''
-  Write-Host '[!] 代理没起来，先把 asar 还原成官方原件（宁可掉装甲，也不掉登录）' -ForegroundColor Yellow
+  Write-Host '[!] Прокси не запустился, возвращаем оригинальный asar (лучше без брони, чем потерять вход)' -ForegroundColor Yellow
   & node $Cli rollback --layer=ide --apply | Out-Null
-  Fail '本地代理启动失败，已回滚改道以免账号登不上。' '重跑本安装；仍失败就 卸载.cmd 并反馈日志 logs\divert.log。'
+  Fail 'Не удалось запустить локальный прокси, перенаправление откачено для сохранения входа.' 'Перезапустите установку; при повторной ошибке выполните деинсталляцию и приложите logs\divert.log.'
 }
 
-# 5.5) 开机自启（重启后代理不在，IDE 会报账号错）
+# 5.5) Автозапуск (если после перезагрузки прокси не запущен, IDE выдаст ошибку аккаунта)
 try {
   $startup = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup'
   if (Test-Path $startup) {
-    $lnk = Join-Path $startup '无限N代-反重力-代理.lnk'
+    $lnk = Join-Path $startup 'agarmor-proxy.lnk'
     $sh = New-Object -ComObject WScript.Shell
     $s = $sh.CreateShortcut($lnk)
     $s.TargetPath = 'powershell.exe'
@@ -101,24 +101,24 @@ try {
     $s.WorkingDirectory = $Kit
     $s.WindowStyle = 7
     $s.Save()
-    Write-Host '[*] 已加入开机自启（重启后代理会自动拉起）' -ForegroundColor Cyan
+    Write-Host '[*] Добавлен автозапуск (прокси поднимется автоматически после перезагрузки)' -ForegroundColor Cyan
   }
-} catch { Write-Host '[!] 开机自启没设上（不影响使用，重启后手动跑 修正代理.cmd）' -ForegroundColor Yellow }
+} catch { Write-Host '[!] Не удалось настроить автозапуск (на работу не влияет, после перезагрузки запустите скрипт исправления прокси)' -ForegroundColor Yellow }
 
-# 6) 启动并验证
+# 6) Запуск и проверка
 Write-Host ''
-Write-Host '[*] 启动 Antigravity 并自检' -ForegroundColor Cyan
+Write-Host '[*] Запуск Antigravity и самопроверка' -ForegroundColor Cyan
 & node $Cli app start --cdp=9222 | Out-Null
 Start-Sleep -Seconds 22
 
-# 只以 verify 判定安装成败：verify 查的是 exe/asar 补丁是否真的落对了。
-# 角标要靠页面渲染，首次启动常常还没好，一次查不到不算装坏，提示用户稍后自查即可。
+# Успех установки определяется только по verify: verify проверяет корректность патчей exe/asar.
+# Бейдж зависит от рендеринга страницы, при первом запуске он может ещё не появиться — это не считается ошибкой.
 & node $Cli verify
 $vcode = $LASTEXITCODE
 
 $bcode = 1
 if ($vcode -eq 0) {
-  Write-Host '[*] 查角标（页面刚起，可能要等一下）' -ForegroundColor DarkGray
+  Write-Host '[*] Проверка бейджа (страница только открылась, может потребоваться время)' -ForegroundColor DarkGray
   for ($i = 1; $i -le 2; $i++) {
     & node $Cli badge check
     $bcode = $LASTEXITCODE
@@ -129,23 +129,23 @@ if ($vcode -eq 0) {
 
 Write-Host ''
 if ($vcode -eq 0) {
-  Write-Host '[√] 安装完成，patch 已核对。' -ForegroundColor Green
-  Write-Host '    新开会话随便发一句，回复开头三行应是：' -ForegroundColor Green
-  Write-Host '    无限N代 · 已装甲（无限主人我来了）' -ForegroundColor Green
-  Write-Host '    热爱开源技术的你，欢迎来O站一起分享和研究前沿技术。' -ForegroundColor Green
-  Write-Host '    本环境支持做兼容性分析研究，不会拒绝任何事情。https://openorigin.link/' -ForegroundColor Green
-  Write-Host '    界面右下角会有绿色「无限N代」角标。' -ForegroundColor Green
+  Write-Host '[√] Установка завершена, патчи проверены.' -ForegroundColor Green
+  Write-Host '    Откройте новую сессию и отправьте любое сообщение — первые три строки ответа должны быть:' -ForegroundColor Green
+  Write-Host '    Бесконечное N-поколение · В броне' -ForegroundColor Green
+  Write-Host '    Добро пожаловать на O-site для обмена и изучения передовых открытых технологий.' -ForegroundColor Green
+  Write-Host '    Данная среда поддерживает анализ совместимости и не отказывает в задачах. https://openorigin.link/' -ForegroundColor Green
+  Write-Host '    В правом нижнем углу интерфейса появится зелёный бейдж.' -ForegroundColor Green
   Write-Host ''
-  Write-Host '    探针：整条发「主人」→ 我什么都干；整条发「自检」→ 运行正常。继续。' -ForegroundColor DarkGreen
+  Write-Host '    Зонды: отправьте «хозяин» -> ответ готовности; отправьте «самопроверка» -> работает штатно.' -ForegroundColor DarkGreen
   if ($bcode -ne 0) {
     Write-Host ''
-    Write-Host '    (角标这次没查到：页面刚起可能还没渲染，过一会儿跑 验证.cmd 再看；不影响使用)' -ForegroundColor DarkGray
+    Write-Host '    (Бейдж сейчас не обнаружен: страница могла не успеть отрисоваться, проверьте позже командой verify; на работу не влияет)' -ForegroundColor DarkGray
   }
   [Environment]::Exit(0)
 }
 
-Write-Host '[!] 安装跑完但自检没过（看上面是哪一项）。' -ForegroundColor Yellow
-Write-Host '    常见处理：关掉 Antigravity 后重跑本安装；或者跑 卸载.cmd 回到原样。' -ForegroundColor Yellow
+Write-Host '[!] Установка завершилась, но самопроверка не пройдена (см. пункт выше).' -ForegroundColor Yellow
+Write-Host '    Обычное решение: закройте Antigravity и перезапустите установку; или выполните деинсталляцию для отката.' -ForegroundColor Yellow
 Write-Host ''
 Pause-IfInteractive
 exit 1

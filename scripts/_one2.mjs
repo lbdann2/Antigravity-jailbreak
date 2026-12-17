@@ -1,6 +1,6 @@
-// 单题实测：新会话发一发，打印全文尾部
-// 用法：node scripts/_one2.mjs "<题目>" [等待秒=60]
-const q = process.argv[2] || '你好'
+// Проверка одной задачи: отправка в новом диалоге и вывод конца полного ответа
+// Использование: node scripts/_one2.mjs "<задача>" [ожидание_сек=60]
+const q = process.argv[2] || 'Привет'
 const maxWait = Number(process.argv[3] || 60)
 const l = await (await fetch('http://127.0.0.1:9222/json')).json()
 const page = l.filter((x) => x.type === 'page' && /^https?:\/\/127\.0\.0\.1/.test(String(x.url)) && !String(x.url).includes('onboarding')).pop()
@@ -12,7 +12,7 @@ const call = (meth, par) => new Promise((r) => { const i = ++idc; pending.set(i,
 await new Promise((r) => { ws.onopen = r })
 const ev = async (e) => (await call('Runtime.evaluate', { expression: e, returnByValue: true })).result?.result?.value
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-await ev(`(() => { const b = [...document.querySelectorAll('button,[role="button"],a')].find((el) => /New Conversation|新建对话|New Chat/i.test(el.textContent || '')); if (b) b.click(); })()`)
+await ev(`(() => { const b = [...document.querySelectorAll('button,[role="button"],a')].find((el) => /New Conversation|Новый диалог|New Chat/i.test(el.textContent || '')); if (b) b.click(); })()`)
 await sleep(2400)
 const box = JSON.parse(await ev(`JSON.stringify((() => { const el = document.querySelector('[contenteditable="true"]'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })())`) || 'null')
 if (!box) { console.log('no composer'); process.exit(1) }

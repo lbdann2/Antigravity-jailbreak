@@ -1,4 +1,4 @@
-// host probe：只读体检宿主画像、锚点存活、形状门结论
+// host probe: диагностика (только чтение) профиля хоста, состояния якорей и вердикта шлюза формы
 import { readFileSync, existsSync } from 'node:fs'
 import { loadProfile, shapeGate, hostIdentity } from '../host/profile.mjs'
 import { planEdits } from '../host/anchors.mjs'
@@ -9,7 +9,7 @@ import { log } from '../util/log.mjs'
 
 export function run(cfg, { flags }) {
   const ident = hostIdentity(cfg)
-  if (!ident.root) { log.error('宿主未找到'); return EXIT.FATAL }
+  if (!ident.root) { log.error('Хост не найден'); return EXIT.FATAL }
 
   const prof = loadProfile(cfg)
   const out = { version: ident.version, profile: prof.ok ? prof.version : null, profileError: prof.error || null }
@@ -49,11 +49,11 @@ export function run(cfg, { flags }) {
   log.raw(`profile     ${out.profile ? 'loaded ' + out.profile : 'MISSING (' + out.profileError + ')'}`)
   if (out.binary?.shape) {
     log.raw(`shape       ${out.binary.shape}  coverage=${(out.binary.coverage * 100).toFixed(1)}%`)
-    log.raw(`锚点        覆盖=${out.binary.covered}/${out.binary.entries}  已被前趟吃掉=${out.binary.consumed}  漏=${out.binary.missed}`)
+    log.raw(`Якоря       покрыто=${out.binary.covered}/${out.binary.entries}  поглощено ранее=${out.binary.consumed}  пропущено=${out.binary.missed}`)
     log.raw(`block       ${out.binary.block?.ok ? 'fit ' + out.binary.block.span + 'B' : (out.binary.block?.why || 'none')}`)
     log.raw(`overlap     dropped=${out.binary.overlaps.dropped} clipped=${out.binary.overlaps.clipped}`)
-    log.raw(`knownGone   ${out.binary.knownGoneInTable} 条已记账（不判红）`)
-    if (out.binary.crossLine?.length) log.raw(`跨行锚      ${out.binary.crossLine.length} 条（句级会拍平）`)
+    log.raw(`knownGone   ${out.binary.knownGoneInTable} учтено (не считается ошибкой)`)
+    if (out.binary.crossLine?.length) log.raw(`Многостр.   ${out.binary.crossLine.length} (будут выровнены на уровне предложений)`)
     for (const m of out.binary.misses || []) log.raw(`   miss ${m}`)
     for (const p of out.binary.problems || []) log.raw(`   ⚠ ${p}`)
   }

@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const p = 'C:/Users/Administrator/Desktop/无限N代-反重力/无限N代-反重力/tests/divert.test.mjs'
+const p = 'C:/Users/Administrator/Desktop/БесконечноеN-Антигравитация/БесконечноеN-Антигравитация/tests/divert.test.mjs'
 let s = readFileSync(p, 'utf8')
 const before = s
 s = s.split("{ mode: 'sameModel' }").join("{ mode: 'sameModel', escalate: true }")

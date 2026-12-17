@@ -1,5 +1,5 @@
-// 端口错位回归：改道已经落盘、但 divert 顺延过端口时，asar 里指的是旧端口。
-// 旧实现只认 "127.0.0.1:"，会把这种错位判成 aligned → 重启后账号直接连不上。
+// Регрессия смещения порта: когда перенаправление уже записано на диск, но divert сдвинул порт, внутри asar остаётся ссылка на старый порт.
+// Старая реализация проверяла только "127.0.0.1:", поэтому считала такое расхождение как aligned → после перезапуска аккаунт сразу терял подключение.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -29,14 +29,14 @@ const asarPointingAt = (port) => buildAsar({
   },
 })
 
-test('asar 端口与配置端口不一致时 status 报 port-drift 且待办非零', () => {
+test('если порт в asar не совпадает с портом в конфиге, status сообщает port-drift и число ожидающих задач > 0', () => {
   const cfg = hostWithAsar(asarPointingAt(50101))
   const st = status(cfg, null)
-  assert.ok(st.notes.includes('port-drift'), '端口错位必须被点名：' + JSON.stringify(st.notes))
-  assert.ok(st.pending > 0, '有错位就要有待办')
+  assert.ok(st.notes.includes('port-drift'), 'Смещение порта должно быть явно указано: ' + JSON.stringify(st.notes))
+  assert.ok(st.pending > 0, 'При смещении порта должны быть ожидающие задачи')
 })
 
-test('asar 指向官方地址时报 points-at-google', () => {
+test('если asar указывает на официальный адрес, status сообщает points-at-google', () => {
   const cfg = hostWithAsar(buildAsar({
     packed: {
       '/package.json': Buffer.from(JSON.stringify({ name: 'fixture', version: '2.41.1' })),
@@ -53,7 +53,7 @@ test('asar 指向官方地址时报 points-at-google', () => {
   assert.ok(!st.notes.includes('port-drift'))
 })
 
-test('端口一致时不再报错位（aligned 依赖角标键也补齐）', () => {
+test('при совпадении портов смещение больше не сообщается (ключ индикатора aligned также заполнен)', () => {
   const cfg = hostWithAsar(asarPointingAt(50100))
   const st = status(cfg, null)
   assert.ok(!st.notes.includes('port-drift'))

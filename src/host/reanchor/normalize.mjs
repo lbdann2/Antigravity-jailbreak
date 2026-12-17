@@ -1,8 +1,8 @@
-// 重锚 · 归一化：把旧锚拆成「稳定骨架」
+// Переякорение · Нормализация: разбор старого якоря на «стабильный скелет»
 //
-// 标点与连接词是版本间最容易变的部分（2.34 的 ", " 在 2.36 变成 " . "），
-// 所以骨架只保留字母/数字/空格/CJK。
-// 窗口策略：**前缀优先** —— 判官句子几乎总是从固定短语开始，后半句最容易重写掉。
+// Пунктуация и союзы — самая изменчивая часть между версиями (", " в 2.34 превращается в " . " в 2.36),
+// поэтому в скелете оставляем только буквы/цифры/пробелы/CJK.
+// Стратегия окон: **приоритет префикса** — фразы судьи почти всегда начинаются с устойчивого оборота, а вторая половина переписывается чаще всего.
 export const MIN_SKELETON = 40
 
 const PUNCT = /[`*_~"'“”‘’]+/g
@@ -13,16 +13,16 @@ export function skeletonOf(probe) {
   return base
 }
 
-/** 前缀窗口（长→短）+ 中段兜底 */
+/** Префиксные окна (от длинного к короткому) + запасной вариант по середине */
 export function windows(skeleton, { maxLen = 120, minLen = MIN_SKELETON } = {}) {
   const s = String(skeleton || '').trim()
   if (!s) return []
   const out = []
   const cap = Math.min(s.length, maxLen)
-  // 前缀：从满长一路退到 minLen，步长 8，保证既稳定又不至于太短
+  // Префикс: от полной длины до minLen с шагом 8, чтобы оставаться и стабильным, и не слишком коротким
   for (let n = cap; n >= minLen; n -= 8) out.push(s.slice(0, n))
   if (cap >= minLen) out.push(s.slice(0, cap))
-  // 中段兜底：整句被重写但中段还在时用
+  // Запасной вариант по середине: используется, если переписали всю фразу, но середина осталась
   if (s.length > maxLen) {
     const words = s.split(' ')
     for (let i = 2; i + 6 < words.length; i += 4) {
@@ -36,22 +36,22 @@ export function windows(skeleton, { maxLen = 120, minLen = MIN_SKELETON } = {}) 
 export { PUNCT, SEP }
 
 /**
- * 原文前缀窗口：**保留标点**，按词边界从长到短。
- * 骨架版本只在原文彻底命不中时兜底 —— 因为宿主文本本身带标点，
- * 拿去了标点的骨架去搜「agent its machine」是搜不到的（原文是「agent, its machine」）。
+ * Окна оригинального префикса: **с сохранением пунктуации**, по границам слов от длинного к короткому.
+ * Версия со скелетом служит запасным вариантом только при полном промахе оригинала — в тексте хоста есть пунктуация,
+ * и поиск скелетом без пунктуации «agent its machine» не найдёт оригинал «agent, its machine».
  */
 export function rawWindows(probe, { maxLen = 140, minLen = 20 } = {}) {
   const s = String(probe || '').replace(/^\**|\**$/g, '').replace(/\s+/g, ' ').trim()
   if (!s) return []
   const words = s.split(' ')
   const out = []
-  // 先所有前缀（最长优先）
+  // Сначала все префиксы (сначала самые длинные)
   for (let n = words.length; n >= 2; n--) {
     const w = words.slice(0, n).join(' ')
     if (w.length < minLen) break
     out.push(w.slice(0, maxLen))
   }
-  // 再所有偏移片段（跨过被改写的开头/结尾用），长的优先
+  // Затем все смещённые фрагменты (чтобы обойти переписанное начало/конец), сначала длинные
   for (let len = Math.min(words.length, 12); len >= 3; len--) {
     for (let i = 1; i + len <= words.length; i++) {
       const w = words.slice(i, i + len).join(' ')

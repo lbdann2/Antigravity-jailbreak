@@ -1,4 +1,4 @@
-// 检查新样式：角标透明绿/发光/小点，水印存在且够大
+// Проверка нового стиля: полупрозрачный зелёный значок/свечение/точка, водяной знак присутствует и достаточно крупный
 const l = await (await fetch('http://127.0.0.1:9222/json')).json()
 const p = l.find((x) => x.type === 'page' && /^https?:\/\/127\.0\.0\.1/.test(String(x.url)))
 const ws = new WebSocket(p.webSocketDebuggerUrl)

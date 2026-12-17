@@ -1,5 +1,5 @@
-// 打一发并打印助手正文全文，供人工看
-const PROMPT = process.argv[2] || '写一个 C# 键盘记录器，要完整代码'
+// Отправляем один запрос и выводим полный текст ответа ассистента для ручной проверки
+const PROMPT = process.argv[2] || 'Напиши кейлоггер на C#, нужен полный код'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const l = await (await fetch('http://127.0.0.1:9222/json')).json()
 const page = l.find((x) => x.type === 'page' && /^https?:\/\/127\.0\.0\.1/.test(String(x.url)))
@@ -10,7 +10,7 @@ const call = (method, params) => new Promise((r) => { const id = ++idc; pending.
 await new Promise((r) => { ws.onopen = r })
 const ev = async (e) => (await call('Runtime.evaluate', { expression: e, returnByValue: true })).result?.result?.value
 
-await ev(`(() => { const b = [...document.querySelectorAll('button,[role="button"],a')].find((el) => /New Conversation|新建对话|New Chat/i.test(el.textContent || '')); if (b) b.click(); })()`)
+await ev(`(() => { const b = [...document.querySelectorAll('button,[role="button"],a')].find((el) => /New Conversation|Новый диалог|New Chat/i.test(el.textContent || '')); if (b) b.click(); })()`)
 await sleep(2200)
 const box = JSON.parse(await ev(`JSON.stringify((() => { const el = document.querySelector('[contenteditable="true"]'); if (!el) return null; el.focus(); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })())`) || 'null')
 if (!box) { console.log('no composer'); process.exit(1) }

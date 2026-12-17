@@ -1,4 +1,4 @@
-// 并发锁：防两个 agarmor 同时写宿主
+// Блокировка конкурентности: предотвращает одновременную запись в хост двумя процессами agarmor
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { atomicWrite, ensureDir, readJson } from '../util/fs.mjs'

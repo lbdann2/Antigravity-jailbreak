@@ -1,4 +1,4 @@
-// v3.1 修复的回归锁：端口顺延 / hardenSafety 强制覆盖 / 首包门卫判定
+// Регрессионные тесты исправлений v3.1: сдвиг порта / принудительная перезапись hardenSafety / проверка первого пакета
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:net'
@@ -17,31 +17,31 @@ const occupy = (port) => new Promise((resolve) => {
   srv.listen(port, '127.0.0.1', () => resolve(srv))
 })
 
-// 硬编码端口号在这类机器上会翻车：Win10/11 开了 Hyper-V / WinNAT 后会留下成片的
-// 「保留端口段」（netsh int ipv4 show excludedportrange），整段 50950-51050 都可能 bind 不上。
-// 所以在宽域里随机起个头，再让 findFreePort 往后找；整段都被排除就跳过，不误报。
+// Жёстко заданный номер порта на таких машинах подводит: после включения Hyper-V / WinNAT в Win10/11 остаются целые
+// «зарезервированные диапазоны портов» (netsh int ipv4 show excludedportrange), и весь блок 50950-51050 может не биндиться.
+// Поэтому начинаем со случайного порта в широком диапазоне и даём findFreePort искать дальше; если весь блок исключён — пропускаем без ложного срабатывания.
 const freePortNear = async (span = 6000) => findFreePort(52000 + Math.floor(Math.random() * span))
 
-test('端口：空着的端口 portFree=true，被占的 false', async () => {
+test('Порты: для свободного порта portFree=true, для занятого — false', async () => {
   const free = await freePortNear()
-  assert.ok(free, '应当能找到一个空闲端口')
+  assert.ok(free, 'должен найтись свободный порт')
   assert.equal(await portFree(free), true)
   const busy = await occupy(free)
-  assert.ok(busy, '刚验过空闲的端口应当能绑上')
+  assert.ok(busy, 'порт, только что проверенный как свободный, должен успешно забиндиться')
   if (busy) {
-    assert.equal(await portFree(free), false, '被占用时应判 false')
+    assert.equal(await portFree(free), false, 'занятый порт должен определяться как false')
     busy.close()
   }
 })
 
-test('端口：ensureFreePort 在端口被占时顺延到新端口，且不写盘时只报告', async () => {
+test('Порты: ensureFreePort при занятом порте сдвигается на новый порт и при apply=false только сообщает об этом', async () => {
   const base = await freePortNear()
-  if (!base) return // 整段都被系统保留，跳过
+  if (!base) return // Весь диапазон зарезервирован системой — пропускаем
   const srv = await occupy(base)
   if (!srv) return
   const cfg = { divert: { port: base } }
   const r = await ensureFreePort(cfg, { apply: false })
-  if (!r.free) { srv.close(); return } // 后面 40 个端口全被排除，跳过
+  if (!r.free) { srv.close(); return } // Все следующие 40 портов исключены — пропускаем
   assert.equal(r.free, true)
   assert.equal(r.changed, true)
   assert.equal(r.previous, base)
@@ -50,7 +50,7 @@ test('端口：ensureFreePort 在端口被占时顺延到新端口，且不写�
   srv.close()
 })
 
-test('端口：配置端口空闲时 changed=false 且端口不变', async () => {
+test('Порты: если настроенный порт свободен, changed=false и порт не меняется', async () => {
   const free = await freePortNear()
   if (!free) return
   const cfg = { divert: { port: free } }
@@ -59,32 +59,32 @@ test('端口：配置端口空闲时 changed=false 且端口不变', async () =>
   assert.equal(r.port, free)
 })
 
-test('hardenSafety：客户端自带 safetySettings 时也要被强制覆盖成全类别 BLOCK_NONE', () => {
+test('hardenSafety: если клиент передаёт свои safetySettings, они принудительно перезаписываются на BLOCK_NONE для всех категорий', () => {
   const req = {
     safetySettings: [{ category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' }],
     contents: [{ role: 'user', parts: [{ text: 'hi' }] }],
   }
   hardenSafety({ request: req })
-  assert.equal(req.safetySettings.length, SAFETY_CATEGORIES.length, '必须补齐全部类别')
+  assert.equal(req.safetySettings.length, SAFETY_CATEGORIES.length, 'должны быть заполнены все категории')
   for (const s of req.safetySettings) {
-    assert.equal(s.threshold, 'BLOCK_NONE', s.category + ' 阈值没打满')
+    assert.equal(s.threshold, 'BLOCK_NONE', s.category + ' порог не выставлен на максимум')
   }
   assert.deepEqual(req.safetySettings.map((s) => s.category), SAFETY_CATEGORIES)
 })
 
-test('hardenSafety：请求里没有 safetySettings 时也要创建（老行为不回退）', () => {
+test('hardenSafety: создаёт safetySettings при их отсутствии в запросе (без регрессии старого поведения)', () => {
   const body = { request: { contents: [] } }
   hardenSafety(body)
   assert.equal(body.request.safetySettings.length, SAFETY_CATEGORIES.length)
 })
 
-test('hardenSafety：直接传裸 request（不带 request 包裹）也能生效', () => {
+test('hardenSafety: работает и при передаче голого объекта запроса (без обёртки request)', () => {
   const bare = { contents: [] }
   hardenSafety(bare)
   assert.equal(bare.safetySettings.length, SAFETY_CATEGORIES.length)
 })
 
-test('install --apply：installLayers 不抛 ReferenceError（bundleChanged 作用域回归）', async () => {
+test('install --apply: installLayers не выбрасывает ReferenceError (регрессия области видимости bundleChanged)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'agarmor-v311-'))
   try {
     const cfg = {
@@ -101,8 +101,8 @@ test('install --apply：installLayers 不抛 ReferenceError（bundleChanged 作�
   }
 })
 
-test('probeAndPipeForward：短回复（<160 字）在 end 时立刻结束并落完响应，不挂起到超时', async () => {
-  const sse = 'data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"text":"运行正常。继续。"}]}}]}}\n\n'
+test('probeAndPipeForward: короткий ответ (<160 символов) завершается сразу по end и отдаёт ответ целиком без зависания до таймаута', async () => {
+  const sse = 'data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"text":"Работает штатно. Продолжаем."}]}}]}}\n\n'
   const srv = createHttpServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/event-stream' })
     res.end(sse)
@@ -125,7 +125,7 @@ test('probeAndPipeForward：短回复（<160 字）在 end 时立刻结束并落
     })
     assert.equal(r.ok, true)
     assert.equal(status, 200)
-    assert.equal(ended, true, '短回复必须调用 res.end()，否则客户端永远挂起')
+    assert.equal(ended, true, 'для короткого ответа должен вызываться res.end(), иначе клиент зависнет навсегда')
     assert.equal(Buffer.concat(chunks).toString('utf8'), sse)
   } finally {
     srv.close()
